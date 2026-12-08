@@ -10,39 +10,39 @@
 
 
 //heartbeat - test
-const int LINK_LED = LED_BUILTIN;
+const int LINK_LED = 2;
 
 //Motor pins
-const int AIN1 = D27;
-const int AIN2 = D26;
-const int BIN1 = D18;
-const int BIN2 = D19;
+const int AIN1 = 27;
+const int AIN2 = 26;
+const int BIN1 = 18;
+const int BIN2 = 19;
 
 //motor set high  
-const int PWMA = D25;
-const int PWMB = D21;
-const int STBY = D13;
+const int PWMA = 25;
+const int PWMB = 21;
+const int STBY = 13;
 
 //torch pins — LED1 and LED2 are BOTH the torch
-const int LED1 = D16;
-const int LED2 = D17;
+const int LED1 = 16;
+const int LED2 = 17;
 
 //Buzzer
-const int BUZZER = D14;
+const int BUZZER = 14;
 
 // Ultrasonic sensor
-const int TRIG = D32;
-const int ECHO = D33;
+const int TRIG = 32;
+const int ECHO = 33;
 
 // Camera servos
-const int S1_PAN_PIN = D22;
-const int S2_TILT_PIN = D23;
+const int S1_PAN_PIN = 22;
+const int S2_TILT_PIN = 23;
 
 //Temp sensor 
-const int Temp_Sig = D4;      // DHT11 data (used by the gas/temp code below)
+const int Temp_Sig = 4;      // DHT11 data (used by the gas/temp code below)
 
 //Gase sensor
-const int Gas_AO = D34;       
+const int Gas_AO = 34;       
 
 
 // Variable definitions
