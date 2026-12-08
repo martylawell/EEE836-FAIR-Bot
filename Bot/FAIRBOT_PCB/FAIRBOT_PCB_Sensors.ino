@@ -180,7 +180,7 @@ void setup() {
   analogWrite(LED1, brightness);  
   analogWrite(LED2, brightness);   
   digitalWrite(BUZZER, LOW);
-  digitalWrite(LINK_LED, LOW);     .
+  digitalWrite(LINK_LED, LOW);     
 
   //  (from gas/temp code)
   analogReadResolution(12);        
