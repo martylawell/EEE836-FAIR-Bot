@@ -1,0 +1,1439 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>F.A.I.R. Robot — Camera & Communication</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;500;600;700&family=Orbitron:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Measured from Canva PNG */
+      --navy: #1e2164;
+      --yellow: #f1c971;
+      --lavender: #c3c4df;
+      --purple: #6265a4;
+      --electric-blue: #3036c1;
+      --border-purple: #8184d4;
+      --red: #ed7777;
+      --grey: #cecece;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--navy);
+      color: var(--yellow);
+      font-family: "Oxanium", "Trebuchet MS", sans-serif;
+    }
+
+    .dashboard {
+      width: min(100% - 40px, 980px);
+      margin: 0 auto;
+      padding: 18px 0 36px;
+    }
+
+    .brand {
+      background: var(--yellow);
+      border: 2px solid var(--border-purple);
+      border-radius: 19px;
+      color: var(--electric-blue);
+      min-height: 110px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .brand h1 {
+      
+    font-family: "Orbitron", "Oxanium", sans-serif;
+    font-size: 100px;
+    letter-spacing: 0.06em;
+    line-height: 1.2;
+    margin: 0;
+    text-align: center;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+    }
+
+    .tower { width: clamp(32px, 6vw, 66px); height: auto; flex: 0 0 auto; }
+    .section-tag { text-align: center; font-size: clamp(14px, 2.4vw, 23px); font-weight: 700; letter-spacing: .08em; margin: 25px 0 55px; }
+    .section-title { text-align: center; font-family: "Orbitron", "Oxanium", sans-serif; font-size: clamp(17px, 3.4vw, 32px); font-weight: 700; letter-spacing: .085em; margin: 0 0 21px; }
+
+    .camera-panel {
+      width: 94%;
+      margin: 0 auto 22px;
+      border: 2px solid var(--border-purple);
+      border-radius: 24px;
+      background: var(--lavender);
+      min-height: 420px;
+      aspect-ratio: 1.82 / 1;
+      display: flex;
+      align-items: center;
+      flex-direction: column;
+      justify-content: center;
+      gap: 9px;
+      color: var(--electric-blue);
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .camera-panel h3 { font-size: clamp(22px, 4.5vw, 43px); font-weight: 500; margin: 0; }
+    .camera-panel p { font-size: clamp(16px, 2.7vw, 29px); margin: 0; }
+    .camera-icon { width: clamp(120px, 24%, 225px); height: auto; margin-top: 38px; }
+
+    /* Camera preview: laptop test or future Pi stream */
+    .camera-panel { position: relative; }
+    .camera-placeholder { width: 100%; }
+    .camera-video, .pi-image, .pi-embed {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border: 0;
+      background: #10143c;
+    }
+    .camera-placeholder[hidden], .camera-video[hidden],
+    .pi-image[hidden], .pi-embed[hidden], .camera-mode[hidden],
+    .camera-source-details[hidden], .camera-source-controls [hidden] {
+      display: none !important;
+    }
+    .camera-mode {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      z-index: 2;
+      border-radius: 9px;
+      padding: 7px 10px;
+      color: #fff;
+      background: rgba(30, 33, 100, .85);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .04em;
+    }
+    .camera-source-controls {
+      width: 94%;
+      margin: -8px auto 20px;
+      padding: 15px 17px;
+      border: 1px solid var(--border-purple);
+      border-radius: 14px;
+      background: rgba(98, 101, 164, .35);
+    }
+    .camera-source-row, .camera-source-details {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .camera-source-row label, .camera-source-details label {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: .04em;
+    }
+    .camera-source-details { margin-top: 12px; }
+    .camera-source-controls select,
+    .camera-source-controls input {
+      min-height: 39px;
+      border-radius: 8px;
+      border: 1px solid var(--border-purple);
+      padding: 8px 10px;
+      font: 500 14px 'Oxanium', sans-serif;
+      background: var(--lavender);
+      color: #202568;
+    }
+    #piUrl { flex: 1 1 235px; min-width: 160px; }
+    .camera-source-controls button {
+      padding: 10px 14px;
+      background: var(--yellow);
+      border: 1px solid var(--border-purple);
+      border-radius: 9px;
+      color: var(--electric-blue);
+      font: 700 13px 'Oxanium', sans-serif;
+      cursor: pointer;
+    }
+    .camera-source-controls button:hover { filter: brightness(1.05); }
+    .camera-source-controls button:disabled { opacity: .65; cursor: wait; }
+    #openPiTab {
+      color: var(--yellow);
+      font-size: 14px;
+      text-underline-offset: 3px;
+    }
+    .camera-test-hint {
+      font-size: 13px;
+      margin: 12px 0 0;
+      color: var(--lavender);
+      line-height: 1.5;
+    }
+
+    .voice-panel {
+      background: var(--purple);
+      border: 2px solid var(--border-purple);
+      border-radius: 24px;
+      width: 94%;
+      margin: 0 auto;
+      padding: 25px 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .voice-panel h2 {
+      font-family: "Orbitron", "Oxanium", sans-serif;
+      font-size: clamp(17px, 2.6vw, 28px);
+      letter-spacing: .03em;
+      margin: 0;
+    }
+
+    .talk-button {
+      background: var(--yellow);
+      color: var(--electric-blue);
+      border: 2px solid var(--border-purple);
+      border-radius: 22px;
+      width: clamp(145px, 29%, 260px);
+      min-height: 210px;
+      flex: 0 0 auto;
+      font-family: "Oxanium", sans-serif;
+      font-size: clamp(19px, 3vw, 33px);
+      font-weight: 500;
+      line-height: 1.3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .talk-button:hover { filter: brightness(1.05); }
+    .talk-button { touch-action: none; user-select: none; }
+    .talk-button.is-connecting { border-color: #ffffff; }
+    .talk-button.is-talking {
+      background: #cbebcf;
+      color: #21603a;
+      border-color: #59a873;
+    }
+    .talk-button:active { transform: scale(.98); }
+    .talk-button:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+    .mic-icon { width: 72px; max-height: 90px; object-fit: contain; }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin: 34px 18px 0;
+    }
+    .status { display: flex; align-items: center; gap: 16px; font-size: clamp(13px, 2.7vw, 27px); white-space: nowrap; }
+    .status-dot { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 50%; background: var(--grey); }
+    .status-dot.offline { background: var(--red); }
+
+    @media(max-width: 720px) {
+      .dashboard { width: min(100% - 22px, 600px); padding-top: 9px; }
+      .brand { min-height: 74px; gap: 9px; padding: 10px 8px; border-radius: 12px; }
+      .tower { width: 37px; }
+      .section-tag { margin: 16px 0 37px; }
+      .camera-panel { min-height: 235px; border-radius: 15px; }
+      .camera-icon { margin-top: 15px; }
+      .voice-panel { padding: 12px 18px; border-radius: 15px; }
+      .talk-button { min-height: 130px; border-radius: 14px; }
+      .mic-icon { width: 45px; max-height: 60px; }
+      .status-bar { margin: 23px 7px 0; gap: 13px; }
+      .status { gap: 7px; }
+      .status-dot { width: 18px; height: 18px; flex-basis: 18px; }
+    }
+
+    @media(max-width: 420px) {
+      .tower { width: 26px; }
+      .voice-panel h2 { font-size: 13px; }
+      .talk-button { width: 108px; min-height: 118px; font-size: 17px; }
+      .status-bar { flex-wrap: wrap; }
+    }
+
+    /* Sensor and person detection overlays */
+    .camera-panel > .camera-video,
+    .camera-panel > .pi-image,
+    .camera-panel > .pi-embed { z-index: 0; }
+    .video-telemetry {
+      position: absolute;
+      z-index: 3;
+      right: 12px;
+      top: 12px;
+      width: min(40%, 264px);
+      border-radius: 12px;
+      padding: 11px 13px;
+      background: rgba(17, 24, 57, .88);
+      color: white;
+      text-align: left;
+      backdrop-filter: blur(5px);
+      box-shadow: 0 2px 15px rgba(0,0,0,.12);
+      pointer-events: none;
+    }
+    .video-telemetry .overlay-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 8px;
+      color: var(--yellow);
+      font-weight: 700;
+      font-size: clamp(10px, 1.6vw, 14px);
+      letter-spacing: .035em;
+    }
+    .overlay-mode { font-size: 10px; color: #d7d9ee; font-weight: 500; }
+    .sensor-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 3px 0;
+      border-top: 1px solid rgba(255,255,255,.13);
+      font-size: clamp(10px, 1.5vw, 14px);
+    }
+    .sensor-line strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .person-warning {
+      position: absolute;
+      z-index: 4;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      padding: 11px 12px;
+      border: 2px solid #ffd9a5;
+      border-radius: 12px;
+      background: rgba(152, 36, 43, .96);
+      color: #fff;
+      box-shadow: 0 4px 18px rgba(0,0,0,.22);
+      pointer-events: none;
+      text-align: center;
+      font-weight: 700;
+      font-size: clamp(14px, 2.1vw, 22px);
+      letter-spacing: .045em;
+    }
+    .person-warning .warning-detail { display: block; margin-top: 4px; font-size: 12px; font-weight: 500; letter-spacing: 0; }
+    .person-warning[hidden] { display: none !important; }
+    .monitoring-controls {
+      width: 94%;
+      margin: 0 auto 22px;
+      padding: 17px;
+      border: 1px solid var(--border-purple);
+      background: rgba(98,101,164,.44);
+      border-radius: 16px;
+    }
+    .monitor-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 9px; }
+    .monitor-header h2 { margin: 0; font: 700 clamp(14px,2vw,19px) 'Orbitron', sans-serif; }
+    .monitor-status { font-size: 13px; color: #e6e6f7; }
+    .monitoring-controls p { color: #ececf6; line-height: 1.5; font-size: 13px; margin: 11px 0; }
+    .monitor-actions { display: flex; flex-wrap: wrap; gap: 9px; margin: 12px 0 8px; }
+    .monitoring-controls button {
+      padding: 10px 13px;
+      background: var(--yellow);
+      border: 1px solid var(--border-purple);
+      border-radius: 9px;
+      color: var(--electric-blue);
+      font: 700 13px 'Oxanium', sans-serif;
+      cursor: pointer;
+    }
+    .monitoring-controls button:disabled { opacity: .5; cursor: not-allowed; }
+    .monitoring-controls label { font-size: 13px; font-weight: 700; }
+    .monitoring-controls input {
+      flex: 1 1 220px;
+      min-width: 130px;
+      padding: 10px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border-purple);
+      background: var(--lavender);
+      color: #1e2164;
+      font: 500 14px 'Oxanium', sans-serif;
+    }
+    .monitor-input-row { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; }
+    .monitoring-controls details { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.25); }
+    .monitoring-controls summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--yellow); }
+    .monitor-note { color: #f5e0bd !important; }
+    .reserved-module {
+      width: 94%; margin: 16px auto 0;
+      border: 1px dashed var(--border-purple);
+      border-radius: 12px; padding: 13px 16px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 14px; color: var(--lavender);
+    }
+    .reserved-module strong { color: var(--yellow); }
+    @media (max-width: 620px) {
+      .video-telemetry { width: min(49%, 210px); top: 7px; right: 7px; padding: 7px 8px; border-radius: 7px; }
+      .person-warning { bottom: 7px; left: 7px; right: 7px; padding: 7px; }
+      .person-warning .warning-detail { font-size: 10px; }
+      .camera-mode { top: 7px; left: 7px; font-size: 10px; max-width: 43%; padding: 4px 6px; }
+      .sensor-line { font-size: 10px; }
+      .overlay-mode { font-size: 9px; }
+      /* Keep the offline explanation clear of the sensor panel on narrow screens. */
+      .camera-placeholder { transform: translateY(42px); }
+      .camera-placeholder h3 { font-size: clamp(18px, 4.2vw, 23px); }
+      .camera-placeholder p { font-size: clamp(13px, 3.3vw, 17px); }
+      .camera-placeholder .camera-icon { width: 76px; margin-top: 10px; }
+    }
+
+
+    /* -------------------------------------------
+       V3: one-screen desktop mission-control layout
+       Keeps the original colours and all functionality.
+       On narrow/mobile screens the layout stacks naturally.
+       ------------------------------------------- */
+    @media (min-width: 901px) {
+      html, body { height: 100%; }
+      body { overflow: hidden; }
+      .dashboard {
+        width: min(calc(100% - 24px), 1640px);
+        height: 100vh;
+        height: 100dvh;
+        padding: 10px 0 8px;
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        gap: 9px;
+      }
+      .dashboard-header {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        align-items: center;
+        gap: 18px;
+        min-width: 0;
+      }
+      .brand {
+        min-height: 64px;
+        padding: 6px 15px;
+        border-radius: 12px;
+        gap: 16px;
+      }
+      .brand h1 {
+        font-size: clamp(19px, 2vw, 29px);
+        line-height: 1.1;
+        letter-spacing: .065em;
+      }
+      .tower { width: 39px; height: 48px; object-fit: contain; }
+      .section-tag {
+        margin: 0 10px 0 0;
+        font-size: clamp(12px, 1.05vw, 16px);
+        white-space: nowrap;
+      }
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1.75fr) minmax(340px, .9fr);
+        gap: 12px;
+        min-height: 0;
+        min-width: 0;
+      }
+      .video-column {
+        display: grid;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        gap: 7px;
+        min-height: 0;
+        min-width: 0;
+      }
+      .section-title {
+        font-size: clamp(15px, 1.55vw, 22px);
+        margin: 0;
+        line-height: 1.45;
+      }
+      .camera-panel {
+        width: 100%;
+        height: 100%;
+        min-height: 0;
+        aspect-ratio: auto;
+        margin: 0;
+        border-radius: 15px;
+      }
+      .camera-placeholder h3 { font-size: clamp(19px, 2vw, 28px); }
+      .camera-placeholder p { font-size: clamp(14px, 1.25vw, 18px); }
+      .camera-icon { width: clamp(80px, 14%, 140px); margin-top: 12px; }
+      .video-telemetry {
+        width: min(39%, 243px);
+        top: 10px; right: 10px;
+        padding: 9px 10px;
+      }
+      .video-telemetry .overlay-heading { font-size: 12px; margin-bottom: 4px; }
+      .sensor-line { font-size: 12px; padding: 3px 0; }
+      .camera-mode { top: 10px; left: 10px; padding: 6px 9px; font-size: 11px; }
+      .person-warning { font-size: 17px; padding: 8px; bottom: 10px; }
+      .person-warning .warning-detail { font-size: 11px; }
+      .camera-source-controls {
+        width: 100%; margin: 0;
+        padding: 8px 11px;
+        border-radius: 11px;
+      }
+      .camera-source-row, .camera-source-details { gap: 7px; }
+      .camera-source-details { margin-top: 6px; }
+      .camera-source-row label, .camera-source-details label { font-size: 11px; }
+      .camera-source-controls select, .camera-source-controls input {
+        min-height: 31px; padding: 5px 8px; font-size: 12px;
+      }
+      .camera-source-controls button { padding: 7px 10px; font-size: 11px; }
+      .camera-test-hint {
+        font-size: 11px; line-height: 1.25; margin: 5px 0 0;
+      }
+      #openPiTab { font-size: 11px; }
+      .control-column {
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto auto;
+        gap: 9px;
+        min-height: 0;
+        min-width: 0;
+      }
+      .monitoring-controls {
+        width: 100%; height: 100%; min-height: 0;
+        margin: 0;
+        padding: 12px 13px;
+        border-radius: 14px;
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .monitor-header h2 { font-size: clamp(12px, 1.15vw, 16px); }
+      .monitor-status { font-size: 11px; }
+      .monitoring-controls p { font-size: 12px; line-height: 1.28; margin: 0; }
+      .monitor-actions {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 7px;
+        margin: 0;
+      }
+      .monitor-actions #clearDemo { grid-column: 1 / -1; }
+      .monitoring-controls button {
+        font-size: 11px;
+        min-height: 34px;
+        padding: 6px 7px;
+        line-height: 1.12;
+      }
+      .monitoring-controls details {
+        margin-top: auto;
+        padding-top: 8px;
+      }
+      .monitoring-controls summary { font-size: 11px; }
+      /* Advanced robot-data settings appear in a compact overlay rather
+         than extending the page beyond the laptop viewport. */
+      .monitoring-controls details[open] {
+        position: absolute;
+        z-index: 15;
+        left: 9px; right: 9px; bottom: 9px;
+        max-height: calc(100% - 18px);
+        overflow-y: auto;
+        margin: 0;
+        border: 1px solid var(--border-purple);
+        border-radius: 10px;
+        padding: 12px;
+        background: #292c73;
+        box-shadow: 0 6px 25px rgba(0,0,0,.4);
+      }
+      .monitoring-controls details[open] p { margin: 7px 0; }
+      .monitor-input-row { gap: 6px; }
+      .monitoring-controls input { min-width: 150px; padding: 7px; font-size: 12px; }
+      .voice-panel {
+        width: 100%; margin: 0;
+        padding: 10px 13px;
+        min-height: 135px;
+        border-radius: 14px;
+        gap: 8px;
+      }
+      .voice-panel h2 { font-size: clamp(13px, 1.25vw, 18px); }
+      .talk-button {
+        width: 132px;
+        min-height: 110px;
+        border-radius: 12px;
+        gap: 2px;
+        font-size: 17px;
+        line-height: 1.1;
+        padding: 6px 7px;
+      }
+      .mic-icon { width: 42px; max-height: 45px; }
+      .reserved-module {
+        width: 100%; margin: 0;
+        padding: 9px 12px;
+        min-height: 51px;
+        font-size: 11px;
+        gap: 3px 12px;
+      }
+      .status-bar {
+        margin: 0 5px;
+        min-height: 24px;
+        gap: 15px;
+        justify-content: flex-start;
+      }
+      .status { font-size: clamp(11px, 1.1vw, 15px); gap: 8px; }
+      .status-dot { width: 12px; height: 12px; flex: 0 0 12px; }
+    }
+
+    /* Extra compact tuning for short laptop screens (e.g. 1280 x 720). */
+    @media (min-width: 901px) and (max-height: 740px) {
+      .dashboard { padding: 7px 0; gap: 6px; }
+      .brand { min-height: 52px; padding: 4px 12px; }
+      .brand h1 { font-size: 19px; }
+      .tower { height: 38px; width: 32px; }
+      .video-column { gap: 5px; }
+      .section-title { font-size: 16px; line-height: 1.25; }
+      .control-column { gap: 6px; }
+      .voice-panel { min-height: 112px; padding: 6px 12px; }
+      .talk-button { min-height: 98px; width: 114px; font-size: 15px; }
+      .mic-icon { width: 31px; max-height: 35px; }
+      .reserved-module { min-height: 42px; padding: 6px 10px; }
+      .monitoring-controls { padding: 9px 11px; gap: 5px; }
+      .monitor-actions { gap: 5px; }
+      .monitoring-controls button { min-height: 30px; }
+      .status-bar { min-height: 20px; }
+    }
+
+    /* Mobile/narrow windows: preserve readability and every control,
+       rather than making controls too small just to avoid scrolling. */
+    /* Speaker connection (local Raspberry Pi voice link) */
+    .voice-panel { position: relative; }
+    .voice-info { min-width: 0; flex: 1; }
+    .speaker-status { margin-top: 5px; font: 500 12px 'Oxanium', sans-serif; color: #f7e8c6; }
+    .speaker-buttons { display: flex; gap: 6px; margin-top: 4px; }
+    .speaker-buttons button {
+      background: var(--yellow); color: var(--electric-blue);
+      border: 1px solid var(--border-purple); border-radius: 6px;
+      padding: 4px 7px; cursor: pointer; font: 700 10px 'Oxanium', sans-serif;
+    }
+    .speaker-buttons button:disabled { opacity: .6; cursor: wait; }
+    .speaker-buttons button[hidden] { display: none; }
+    .speaker-settings { font: 11px 'Oxanium', sans-serif; margin-top: 4px; }
+    .speaker-settings summary { cursor: pointer; color: #f7e8c6; }
+    .speaker-settings[open] {
+      position: absolute; bottom: 9px; left: 9px; right: 9px;
+      z-index: 30; margin: 0; padding: 12px;
+      background: #292c73; border: 1px solid var(--border-purple);
+      border-radius: 10px; box-shadow: 0 6px 20px #1116;
+    }
+    .speaker-settings label { display: block; margin: 7px 0 3px; }
+    .speaker-settings input {
+      width: 100%; padding: 7px; border: 1px solid var(--border-purple);
+      border-radius: 7px; background: var(--lavender); color: #1e2164;
+      font: 12px 'Oxanium', sans-serif;
+    }
+
+    @media (max-width: 900px) {
+      body { overflow-y: auto; }
+      .dashboard-header { display: block; }
+      .workspace { display: flex; flex-direction: column; gap: 12px; }
+      .video-column { display: flex; flex-direction: column; gap: 12px; }
+      .control-column { display: flex; flex-direction: column; gap: 12px; }
+      .camera-source-controls, .monitoring-controls, .reserved-module {
+        width: 94%; margin-left: auto; margin-right: auto;
+      }
+      .camera-panel { margin-bottom: 0; }
+      .monitoring-controls { height: auto; }
+      .monitor-actions { display: flex; flex-wrap: wrap; }
+      .monitoring-controls details[open] { position: static; }
+    }
+
+  </style>
+</head>
+<body>
+  <main class="dashboard">
+    <div class="dashboard-header">
+    <header class="brand">
+      <img class="tower" src="images/radio_tower.png" alt="" aria-hidden="true">
+      <h1>F.A.I.R. ROBOT CONTROL CENTRE</h1>
+      <img class="tower" src="images/radio_tower.png" alt="" aria-hidden="true">
+    </header>
+
+    <p class="section-tag">CAMERA &amp; COMMUNICATION</p>
+    </div>
+
+    <div class="workspace">
+      <section class="video-column" aria-label="Video and camera controls">
+        <h2 class="section-title">LIVE RASPBERRY PI FEED</h2>
+
+    <section class="camera-panel" aria-label="Camera feed" id="cameraPanel">
+      <!-- Offline screen: retained from your Canva design -->
+      <div class="camera-placeholder" id="cameraPlaceholder">
+        <h3>CAMERA OFFLINE:</h3>
+        <p>waiting for video stream</p>
+        <img class="camera-icon" src="images/camera_offline.png" alt="No camera feed">
+      </div>
+
+      <!-- Local laptop webcam test -->
+      <video id="cameraVideo" class="camera-video" autoplay muted playsinline hidden></video>
+
+      <!-- Future Pi Camera: MJPEG image stream or a camera webpage -->
+      <img id="piImage" class="pi-image" alt="Raspberry Pi Camera stream" hidden>
+      <iframe id="piFrame" class="pi-embed" title="Raspberry Pi Camera webpage"
+              sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer" hidden></iframe>
+      <span class="camera-mode" id="cameraMode" hidden></span>
+
+      <!-- These values stay unavailable until demo input or real Pi data arrives. -->
+      <aside class="video-telemetry" aria-label="Robot sensor readings">
+        <div class="overlay-heading"><span>SENSOR READINGS</span><span class="overlay-mode" id="sensorMode">NO LIVE DATA</span></div>
+        <div class="sensor-line"><span>Distance</span><strong id="distanceValue">-- cm</strong></div>
+        <div class="sensor-line"><span>Gas sensor 1</span><strong id="gasValue">-- raw</strong></div>
+        <div class="sensor-line"><span>Gas sensor 2</span><strong id="gas2Value">-- raw</strong></div>
+      </aside>
+      <div class="person-warning" id="personWarning" role="alert" aria-live="assertive" hidden>
+        <span id="warningText">PERSON DETECTED</span>
+        <span class="warning-detail" id="warningDetail">Possible person in camera view — operator review needed</span>
+      </div>
+
+    </section>
+
+    <div class="camera-source-controls">
+      <div class="camera-source-row">
+        <label for="cameraSource">CAMERA SOURCE</label>
+        <select id="cameraSource">
+          <option value="offline">Camera Offline</option>
+          <option value="laptop">Laptop Camera (test)</option>
+          <option value="pi">Raspberry Pi Camera</option>
+        </select>
+      </div>
+
+      <div class="camera-source-details" id="laptopControls" hidden>
+        <button id="startCamera" type="button">START LAPTOP CAMERA</button>
+        <button id="stopCamera" type="button" hidden>STOP CAMERA TEST</button>
+      </div>
+
+      <div class="camera-source-details" id="piControls" hidden>
+        <label for="piUrl">PI STREAM ADDRESS</label>
+        <input id="piUrl" type="url" inputmode="url" autocomplete="off"
+               spellcheck="false" placeholder="http://192.168.x.x:8080/stream">
+        <label for="piFormat">STREAM TYPE</label>
+        <select id="piFormat">
+          <option value="mjpeg">MJPEG / image stream</option>
+          <option value="page">Camera webpage (embedded)</option>
+        </select>
+        <button id="connectPi" type="button">CONNECT PI CAMERA</button>
+        <button id="disconnectPi" type="button" hidden>DISCONNECT</button>
+        <a id="openPiTab" href="#" target="_blank" rel="noopener noreferrer" hidden>
+          OPEN PI CAMERA IN NEW TAB
+        </a>
+      </div>
+      <p class="camera-test-hint" id="cameraHint">
+        Choose Laptop Camera to test now, or Raspberry Pi Camera to enter a stream address later.
+      </p>
+    </div>
+
+
+      </section>
+      <aside class="control-column" aria-label="Robot monitoring and communication controls">
+    <!-- Sensor overlays & person alert: these will receive Pi messages later -->
+    <section class="monitoring-controls" aria-label="Sensor monitoring and detection testing">
+      <div class="monitor-header">
+        <h2>SENSORS &amp; DETECTION</h2>
+        <span class="monitor-status" id="monitorStatus" aria-live="polite">Robot data: Disconnected</span>
+      </div>
+      <p>Test the display without the Pi. Sample readings and simulated alerts are always marked <strong>DEMO</strong>.</p>
+      <div class="monitor-actions">
+        <button id="demoSensors" type="button">DEMO SENSOR READINGS</button>
+        <button id="demoPerson" type="button">TEST PERSON WARNING</button>
+        <button id="clearDemo" type="button">CLEAR DEMO</button>
+      </div>
+      <details>
+        <summary>CONNECT LIVE ROBOT DATA (later)</summary>
+        <p>When the Pi is available, enter the WebSocket address of its sensor/detection service.</p>
+        <div class="monitor-input-row">
+          <label for="telemetryUrl">Robot data URL</label>
+          <input id="telemetryUrl" type="url" placeholder="ws://192.168.x.x:8765" autocomplete="off" spellcheck="false">
+          <button id="connectTelemetry" type="button">CONNECT DATA</button>
+          <button id="disconnectTelemetry" type="button" disabled>DISCONNECT</button>
+        </div>
+        <p class="monitor-note" id="telemetryHint">No live Pi service is connected. Demo buttons do not analyse camera footage.</p>
+      </details>
+    </section>
+
+    <section class="voice-panel" aria-label="Voice communication">
+      <div class="voice-info">
+        <h2>VOICE COMMUNICATION</h2>
+        <div id="speakerStatus" class="speaker-status" aria-live="polite">Speaker: Disconnected</div>
+        <div class="speaker-buttons">
+          <button id="connectSpeaker" type="button">CONNECT SPEAKER</button>
+          <button id="disconnectSpeaker" type="button" hidden>DISCONNECT</button>
+        </div>
+        <details class="speaker-settings">
+          <summary>Speaker connection settings</summary>
+          <label for="speakerUrl">Raspberry Pi audio address</label>
+          <input id="speakerUrl" value="ws://192.168.1.50:8766" autocomplete="off" spellcheck="false">
+          <label for="speakerPin">Test PIN</label>
+          <input id="speakerPin" type="password" placeholder="Same PIN as Pi server">
+        </details>
+      </div>
+      <button class="talk-button" type="button" id="talkButton"
+              title="First click enables microphone, then hold to talk"
+              aria-label="Enable microphone, then hold to talk" aria-pressed="false">
+        <span id="talkLabel">ENABLE<br>MIC</span>
+        <img class="mic-icon" src="images/microphone.png" alt="">
+      </button>
+    </section>
+
+    <div class="reserved-module" aria-label="Future next-of-kin feature">
+      <strong>NEXT-OF-KIN CONTACT</strong>
+      <span>Integration reserved for the team's contact feature — not active</span>
+    </div>
+
+      </aside>
+    </div>
+
+    <footer class="status-bar" aria-label="Connection status">
+      <div class="status"><span class="status-dot offline" id="cameraDot"></span><span id="cameraStatus" aria-live="polite">Camera: Disconnected</span></div>
+      <div class="status"><span class="status-dot" id="micDot"></span><span id="micStatus" aria-live="polite">Microphone: Inactive</span></div>
+    </footer>
+  </main>
+
+  <script>
+    // Sensor readings and person detections are separate from camera video.
+    // The browser does NOT perform YOLO inference: the Raspberry Pi will do that.
+    const distanceValue = document.getElementById('distanceValue');
+    const gasValue = document.getElementById('gasValue');
+    const gas2Value = document.getElementById('gas2Value');
+    const sensorMode = document.getElementById('sensorMode');
+    const personWarning = document.getElementById('personWarning');
+    const warningText = document.getElementById('warningText');
+    const warningDetail = document.getElementById('warningDetail');
+    const monitorStatus = document.getElementById('monitorStatus');
+    const telemetryHint = document.getElementById('telemetryHint');
+    const telemetryUrl = document.getElementById('telemetryUrl');
+    const connectTelemetryButton = document.getElementById('connectTelemetry');
+    const disconnectTelemetryButton = document.getElementById('disconnectTelemetry');
+    const demoSensorsButton = document.getElementById('demoSensors');
+    const demoPersonButton = document.getElementById('demoPerson');
+    const clearDemoButton = document.getElementById('clearDemo');
+    let robotSocket = null;
+    let socketGeneration = 0;
+    let lastSensorUpdate = 0;
+    let detectionClearTimer = null;
+    let liveDetected = false;
+    const STALE_AFTER_MS = 6000;
+
+    function resetSensorDisplay(mode = 'NO LIVE DATA') {
+      distanceValue.textContent = '-- cm';
+      gasValue.textContent = '-- raw';
+      gas2Value.textContent = '-- raw';
+      sensorMode.textContent = mode;
+      lastSensorUpdate = 0;
+    }
+
+    function setPersonWarning(active, demo = false, confidence = null) {
+      personWarning.hidden = !active;
+      warningText.textContent = demo ? 'DEMO: PERSON DETECTED' : 'PERSON DETECTED';
+      warningDetail.textContent = demo
+        ? 'SIMULATED WARNING — no camera recognition has occurred'
+        : 'Possible person in camera view — operator review needed' +
+          (Number.isFinite(confidence) ? ' (model confidence ' + Math.round(confidence * 100) + '%)' : '');
+    }
+
+    function setSensorReadings(data, isDemo = false) {
+      // Uncalibrated MQ gas readings are RAW values, never declared as safe/unsafe or ppm.
+      const distance = Number(data.distance_cm);
+      const gas1 = Number(data.gas_raw);
+      const gas2 = data.gas2_raw == null ? NaN : Number(data.gas2_raw);
+      distanceValue.textContent = data.distance_cm != null && Number.isFinite(distance) && distance >= 0
+        ? distance.toFixed(1) + ' cm' : '-- cm';
+      gasValue.textContent = data.gas_raw != null && Number.isFinite(gas1) && gas1 >= 0
+        ? Math.round(gas1) + ' raw' : '-- raw';
+      gas2Value.textContent = Number.isFinite(gas2) && gas2 >= 0
+        ? Math.round(gas2) + ' raw' : '-- raw';
+      sensorMode.textContent = isDemo ? 'DEMO · NOT LIVE' : 'LIVE FROM PI';
+      lastSensorUpdate = isDemo ? 0 : Date.now();
+    }
+
+    function demoAllowed() {
+      if (robotSocket && robotSocket.readyState === WebSocket.OPEN) {
+        telemetryHint.textContent = 'Disconnect live robot data before using simulated tests.';
+        return false;
+      }
+      return true;
+    }
+
+    demoSensorsButton.addEventListener('click', () => {
+      if (!demoAllowed()) return;
+      setSensorReadings({ distance_cm: 82.4, gas_raw: 412, gas2_raw: 387 }, true);
+      monitorStatus.textContent = 'Robot data: DEMO only';
+    });
+    demoPersonButton.addEventListener('click', () => {
+      if (!demoAllowed()) return;
+      setPersonWarning(true, true);
+      monitorStatus.textContent = 'Person alert: SIMULATED';
+    });
+    clearDemoButton.addEventListener('click', () => {
+      if (!demoAllowed()) return;
+      resetSensorDisplay();
+      setPersonWarning(false);
+      monitorStatus.textContent = 'Robot data: Disconnected';
+    });
+
+    function disconnectTelemetry() {
+      socketGeneration++;
+      if (robotSocket) {
+        robotSocket.close();
+        robotSocket = null;
+      }
+      if (detectionClearTimer) clearTimeout(detectionClearTimer);
+      detectionClearTimer = null;
+      liveDetected = false;
+      resetSensorDisplay();
+      setPersonWarning(false);
+      monitorStatus.textContent = 'Robot data: Disconnected';
+      connectTelemetryButton.disabled = false;
+      disconnectTelemetryButton.disabled = true;
+      demoSensorsButton.disabled = false;
+      demoPersonButton.disabled = false;
+      clearDemoButton.disabled = false;
+    }
+
+    function connectTelemetry() {
+      let parsed;
+      try {
+        parsed = new URL(telemetryUrl.value.trim());
+        if (!['ws:', 'wss:'].includes(parsed.protocol)) {
+          throw new Error('Use a ws:// or wss:// URL.');
+        }
+        if (location.protocol === 'https:' && parsed.protocol !== 'wss:') {
+          throw new Error('An HTTPS page must use an encrypted wss:// connection.');
+        }
+      } catch (error) {
+        telemetryHint.textContent = 'Invalid robot data address: ' + error.message;
+        return;
+      }
+      disconnectTelemetry();
+      const generation = ++socketGeneration;
+      let socket;
+      try { socket = new WebSocket(parsed.href); }
+      catch (error) {
+        telemetryHint.textContent = 'Could not begin connection: ' + error.message;
+        return;
+      }
+      robotSocket = socket;
+      resetSensorDisplay('WAITING FOR DATA');
+      monitorStatus.textContent = 'Robot data: Connecting';
+      telemetryHint.textContent = 'Connecting to the Pi sensor/detection server…';
+      connectTelemetryButton.disabled = true;
+      disconnectTelemetryButton.disabled = false;
+      demoSensorsButton.disabled = true;
+      demoPersonButton.disabled = true;
+      clearDemoButton.disabled = true;
+      socket.addEventListener('open', () => {
+        if (generation !== socketGeneration) return;
+        monitorStatus.textContent = 'Robot data: Connected (waiting for readings)';
+        telemetryHint.textContent = 'Connected. Waiting for sensor and detection messages from the Pi.';
+      });
+      socket.addEventListener('message', event => {
+        if (generation !== socketGeneration) return;
+        let data;
+        try { data = JSON.parse(event.data); }
+        catch { console.warn('Ignored non-JSON robot message'); return; }
+        if (!data || typeof data !== 'object') return;
+        if (data.type === 'telemetry') {
+          setSensorReadings(data);
+          monitorStatus.textContent = 'Robot data: Live';
+        }
+        if (data.type === 'person_detection') {
+          if (detectionClearTimer) clearTimeout(detectionClearTimer);
+          detectionClearTimer = null;
+          if (data.detected === true) {
+            liveDetected = true;
+            setPersonWarning(true, false, typeof data.confidence === 'number' ? data.confidence : null);
+          } else if (data.detected === false) {
+            // Short hold avoids a rapid warning flicker between YOLO frames.
+            detectionClearTimer = setTimeout(() => {
+              liveDetected = false;
+              setPersonWarning(false);
+            }, 3500);
+          }
+        }
+      });
+      socket.addEventListener('close', () => {
+        if (generation !== socketGeneration) return;
+        disconnectTelemetry();
+        telemetryHint.textContent = 'Connection closed. Check Pi power, network, and server address.';
+      });
+      socket.addEventListener('error', () => {
+        if (generation !== socketGeneration) return;
+        telemetryHint.textContent = 'Connection error. Check the WebSocket server and browser Console.';
+      });
+    }
+
+    connectTelemetryButton.addEventListener('click', connectTelemetry);
+    disconnectTelemetryButton.addEventListener('click', disconnectTelemetry);
+    // Never continue showing readings as "live" after the stream stops updating.
+    setInterval(() => {
+      if (lastSensorUpdate && Date.now() - lastSensorUpdate > STALE_AFTER_MS) {
+        resetSensorDisplay('DATA STALE');
+        monitorStatus.textContent = 'Robot data: Stale readings';
+      }
+    }, 1000);
+    window.addEventListener('pagehide', disconnectTelemetry);
+
+    // Camera source selector. This is separate from the working microphone code.
+    const cameraPlaceholder = document.getElementById('cameraPlaceholder');
+    const cameraVideo = document.getElementById('cameraVideo');
+    const piImage = document.getElementById('piImage');
+    const piFrame = document.getElementById('piFrame');
+    const cameraMode = document.getElementById('cameraMode');
+    const cameraDot = document.getElementById('cameraDot');
+    const cameraStatus = document.getElementById('cameraStatus');
+    const cameraHint = document.getElementById('cameraHint');
+    const cameraSource = document.getElementById('cameraSource');
+    const laptopControls = document.getElementById('laptopControls');
+    const piControls = document.getElementById('piControls');
+    const startCameraButton = document.getElementById('startCamera');
+    const stopCameraButton = document.getElementById('stopCamera');
+    const piUrlInput = document.getElementById('piUrl');
+    const piFormat = document.getElementById('piFormat');
+    const connectPiButton = document.getElementById('connectPi');
+    const disconnectPiButton = document.getElementById('disconnectPi');
+    const openPiTab = document.getElementById('openPiTab');
+
+    let laptopCameraStream = null;
+    let cameraRequestId = 0;
+    let laptopStarting = false;
+    let piActive = false;
+
+    function setCameraStatus(message, colour = '#ed7777') {
+      cameraStatus.textContent = 'Camera: ' + message;
+      cameraDot.classList.remove('offline');
+      cameraDot.style.backgroundColor = colour;
+    }
+
+    function clearCameraMedia() {
+      // Invalidate pending webcam permission responses.
+      cameraRequestId++;
+      if (laptopCameraStream) {
+        laptopCameraStream.getTracks().forEach(track => track.stop());
+        laptopCameraStream = null;
+      }
+      cameraVideo.pause();
+      cameraVideo.srcObject = null;
+      cameraVideo.hidden = true;
+      piImage.hidden = true;
+      piImage.removeAttribute('src');
+      piFrame.hidden = true;
+      piFrame.src = 'about:blank';
+      cameraPlaceholder.hidden = false;
+      cameraMode.hidden = true;
+      cameraMode.textContent = '';
+      laptopStarting = false;
+      piActive = false;
+      startCameraButton.disabled = false;
+      startCameraButton.hidden = false;
+      stopCameraButton.hidden = true;
+      connectPiButton.disabled = false;
+      connectPiButton.hidden = false;
+      disconnectPiButton.hidden = true;
+      setCameraStatus('Disconnected');
+    }
+
+    function chooseCameraSource() {
+      clearCameraMedia();
+      const selected = cameraSource.value;
+      laptopControls.hidden = selected !== 'laptop';
+      piControls.hidden = selected !== 'pi';
+      openPiTab.hidden = true;
+      if (selected === 'laptop') {
+        cameraHint.textContent = 'Laptop test only — this is not the Raspberry Pi feed.';
+      } else if (selected === 'pi') {
+        cameraHint.textContent = 'Enter the exact address used to view the Pi stream. The Pi must be switched on and reachable.';
+      } else {
+        cameraHint.textContent = 'Camera offline. Select a source when you want to test video.';
+      }
+    }
+
+    async function startCameraTest() {
+      if (cameraSource.value !== 'laptop' || laptopStarting || laptopCameraStream) return;
+      laptopStarting = true;
+      const request = ++cameraRequestId;
+      startCameraButton.disabled = true;
+      setCameraStatus('Starting laptop test', '#f1c971');
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error('Camera permission requires localhost, HTTPS, or a trusted local file.');
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        if (request !== cameraRequestId || cameraSource.value !== 'laptop') {
+          stream.getTracks().forEach(track => track.stop());
+          return;
+        }
+        laptopCameraStream = stream;
+        cameraVideo.srcObject = stream;
+        cameraVideo.hidden = false;
+        await cameraVideo.play();
+        if (request !== cameraRequestId || cameraSource.value !== 'laptop') return;
+        cameraPlaceholder.hidden = true;
+        cameraMode.textContent = 'LAPTOP CAMERA · TEST MODE';
+        cameraMode.hidden = false;
+        startCameraButton.hidden = true;
+        stopCameraButton.hidden = false;
+        setCameraStatus('Laptop test (Pi offline)', '#59c98a');
+        cameraHint.textContent = 'Live picture is from your laptop webcam, not the Pi Camera.';
+        const track = stream.getVideoTracks()[0];
+        if (track) track.addEventListener('ended', () => {
+          if (cameraSource.value === 'laptop') stopCameraTest();
+        }, {once: true});
+      } catch (error) {
+        if (request !== cameraRequestId) return;
+        console.error('[F.A.I.R.] Laptop camera test failed:', error);
+        clearCameraMedia();
+        setCameraStatus('Laptop test unavailable');
+        cameraHint.textContent = 'Check laptop camera permission and whether another app is using the webcam.';
+      } finally {
+        if (request === cameraRequestId) {
+          laptopStarting = false;
+          startCameraButton.disabled = false;
+        }
+      }
+    }
+
+    function stopCameraTest() {
+      clearCameraMedia();
+      cameraHint.textContent = 'Laptop camera stopped. Click START LAPTOP CAMERA to test it again.';
+    }
+
+    function parseStreamAddress() {
+      const raw = piUrlInput.value.trim();
+      if (!raw) throw new Error('Enter the Pi Camera stream address first.');
+      let url;
+      try { url = new URL(raw); } catch { throw new Error('Enter a complete URL starting with http:// or https://.'); }
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+        throw new Error('Use an HTTP or HTTPS camera URL.');
+      }
+      // Don't silently fail when an HTTPS page tries to embed HTTP video.
+      if (window.location.protocol === 'https:' && url.protocol === 'http:') {
+        throw new Error('An HTTPS page may block an HTTP camera stream. Use HTTPS for both.');
+      }
+      return url.href;
+    }
+
+    function stopPiCamera() {
+      clearCameraMedia();
+      cameraHint.textContent = 'Pi Camera disconnected. You can connect again when its stream is available.';
+    }
+
+    function connectPiCamera() {
+      if (cameraSource.value !== 'pi') return;
+      let url;
+      try {
+        url = parseStreamAddress();
+      } catch (error) {
+        setCameraStatus('Pi address needed');
+        cameraHint.textContent = error.message;
+        return;
+      }
+      clearCameraMedia();
+      const request = cameraRequestId;
+      piActive = true;
+      cameraPlaceholder.hidden = true;
+      cameraMode.textContent = 'RASPBERRY PI CAMERA';
+      cameraMode.hidden = false;
+      connectPiButton.hidden = true;
+      disconnectPiButton.hidden = false;
+      openPiTab.href = url;
+      openPiTab.hidden = false;
+      setCameraStatus('Connecting to Pi', '#f1c971');
+      cameraHint.textContent = 'Waiting for video. If the Pi is off or the URL is wrong, the preview will remain unavailable.';
+
+      if (piFormat.value === 'mjpeg') {
+        // An <img> can display an MJPEG stream served as multipart/x-mixed-replace.
+        piImage.onload = () => {
+          if (request !== cameraRequestId || !piActive) return;
+          setCameraStatus('Pi image received', '#59c98a');
+          cameraHint.textContent = 'Pi image received. Check visually that the picture updates continuously.';
+        };
+        piImage.onerror = () => {
+          if (request !== cameraRequestId || !piActive) return;
+          piImage.hidden = true;
+          cameraPlaceholder.hidden = false;
+          setCameraStatus('Pi stream unavailable');
+          cameraHint.textContent = 'Could not load the image stream. Check Pi power, URL and stream format.';
+        };
+        piImage.hidden = false;
+        piImage.src = url;
+      } else {
+        // iframe load does NOT prove a camera is connected. The page may forbid embedding.
+        piFrame.onload = () => {
+          if (request !== cameraRequestId || !piActive) return;
+          setCameraStatus('Pi page opened — verify video', '#f1c971');
+          cameraHint.textContent = 'Check that video is visible. Some camera webpages block embedding; use OPEN PI CAMERA IN NEW TAB if needed.';
+        };
+        piFrame.hidden = false;
+        piFrame.src = url;
+      }
+      console.log('[F.A.I.R.] Attempting Pi Camera display:', piFormat.value, url);
+    }
+
+    cameraSource.addEventListener('change', chooseCameraSource);
+    startCameraButton.addEventListener('click', startCameraTest);
+    stopCameraButton.addEventListener('click', stopCameraTest);
+    connectPiButton.addEventListener('click', connectPiCamera);
+    disconnectPiButton.addEventListener('click', stopPiCamera);
+    piFormat.addEventListener('change', () => { if (piActive) stopPiCamera(); });
+    piUrlInput.addEventListener('keydown', event => {
+      if (event.key === 'Enter') { event.preventDefault(); connectPiCamera(); }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && cameraSource.value === 'laptop') stopCameraTest();
+    });
+    window.addEventListener('pagehide', clearCameraMedia);
+    chooseCameraSource();
+
+    const talkButton = document.getElementById('talkButton');
+    const talkLabel = document.getElementById('talkLabel');
+    const micStatus = document.getElementById('micStatus');
+    const micDot = document.getElementById('micDot');
+
+    // One microphone stream for this page session.
+    // Hold/release only mutes and unmutes the existing audio track.
+    let microphoneStream = null;
+    let microphoneTrack = null;
+    let requestingPermission = false;
+    let talking = false;
+    let closingPage = false;
+
+    function status(message, colour) {
+      micStatus.textContent = 'Microphone: ' + message;
+      micDot.style.backgroundColor = colour;
+    }
+
+    function setTalkVisual(active) {
+      talking = active;
+      talkButton.classList.toggle('is-talking', active);
+      talkButton.setAttribute('aria-pressed', String(active));
+      talkLabel.innerHTML = active ? 'MIC<br>ACTIVE' : 'HOLD TO<br>TALK';
+    }
+
+    // Run once from a button press. Do NOT stop the track after permission.
+    async function enableMicrophone() {
+      if (requestingPermission || microphoneTrack) return;
+      requestingPermission = true;
+      talkButton.classList.add('is-connecting');
+      talkLabel.innerHTML = 'ALLOW<br>MIC';
+      status('Requesting permission', '#f1c971');
+      console.log('[F.A.I.R.] Requesting microphone permission');
+
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error('Microphone access requires a secure page (localhost or HTTPS).');
+        }
+
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (closingPage) {
+          stream.getTracks().forEach(track => track.stop());
+          return;
+        }
+
+        microphoneStream = stream;
+        microphoneTrack = stream.getAudioTracks()[0];
+        if (!microphoneTrack) throw new Error('No audio track was returned.');
+
+        // Off by default. A disabled audio track produces silent samples.
+        microphoneTrack.enabled = false;
+        await prepareAudioPipeline(stream);
+        microphoneTrack.addEventListener('ended', () => {
+          microphoneStream = null;
+          microphoneTrack = null;
+          closeAudioPipeline();
+          setTalkVisual(false);
+          talkLabel.innerHTML = 'ENABLE<br>MIC';
+          status('Disconnected', '#ed7777');
+          console.log('[F.A.I.R.] Microphone connection ended');
+        });
+
+        setTalkVisual(false);
+        status('Ready (muted)', '#cecece');
+        talkButton.setAttribute('aria-label', 'Hold to talk');
+        console.log('[F.A.I.R.] Microphone ready and muted');
+      } catch (error) {
+        if (microphoneStream) {
+          microphoneStream.getTracks().forEach(track => track.stop());
+        }
+        microphoneStream = null;
+        microphoneTrack = null;
+        closeAudioPipeline();
+        talkLabel.innerHTML = 'ENABLE<br>MIC';
+        status('Unavailable', '#ed7777');
+        console.error('[F.A.I.R.] Microphone permission failed:', error);
+      } finally {
+        requestingPermission = false;
+        talkButton.classList.remove('is-connecting');
+      }
+    }
+
+    function startTalking() {
+      if (talking || !microphoneTrack || microphoneTrack.readyState !== 'live') return;
+      microphoneTrack.enabled = true;
+      if (audioContext && audioContext.state === 'suspended') {
+        audioContext.resume().catch(error => console.warn('Audio resume:', error));
+      }
+      if (speakerConnected()) speakerSocket.send(JSON.stringify({ type: 'start' }));
+      setTalkVisual(true);
+      status(speakerConnected() ? 'Sending voice to Pi' : 'Active (local test only)', '#59c98a');
+      console.log('[F.A.I.R.] Microphone active');
+    }
+
+    function stopTalking() {
+      if (!talking) return;
+      if (microphoneTrack) microphoneTrack.enabled = false;
+      if (speakerConnected()) speakerSocket.send(JSON.stringify({ type: 'stop' }));
+      setTalkVisual(false);
+      status('Ready (muted)', '#cecece');
+      console.log('[F.A.I.R.] Microphone muted');
+    }
+
+    talkButton.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      event.preventDefault();
+      if (!microphoneTrack) {
+        enableMicrophone(); // first press = permission only
+      } else {
+        startTalking(); // later presses = immediate active state
+      }
+    });
+
+    // Releasing anywhere mutes the microphone.
+    window.addEventListener('pointerup', stopTalking);
+    window.addEventListener('pointercancel', stopTalking);
+
+    talkButton.addEventListener('keydown', (event) => {
+      if (event.key !== ' ' && event.key !== 'Enter') return;
+      event.preventDefault();
+      if (event.repeat) return;
+      if (!microphoneTrack) enableMicrophone();
+      else startTalking();
+    });
+    talkButton.addEventListener('keyup', (event) => {
+      if (event.key === ' ' || event.key === 'Enter') {
+        event.preventDefault();
+        stopTalking();
+      }
+    });
+
+    // Mute immediately when the page loses attention.
+    window.addEventListener('blur', stopTalking);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopTalking();
+    });
+
+    window.addEventListener('pagehide', () => {
+      closingPage = true;
+      stopTalking();
+      if (microphoneStream) {
+        microphoneStream.getTracks().forEach(track => track.stop());
+      }
+      closeAudioPipeline();
+      disconnectSpeaker();
+    });
+
+    // =====================================================
+    // Raspberry Pi speaker: live audio over WebSocket
+    // Open this page at http://localhost:8000 (not by double-clicking).
+    // The Pi runs pi_audio_receiver.py on port 8766.
+    // =====================================================
+    const speakerStatus = document.getElementById('speakerStatus');
+    const speakerUrl = document.getElementById('speakerUrl');
+    const speakerPin = document.getElementById('speakerPin');
+    const connectSpeakerButton = document.getElementById('connectSpeaker');
+    const disconnectSpeakerButton = document.getElementById('disconnectSpeaker');
+    let speakerSocket = null;
+    let speakerReady = false;
+    let audioContext = null;
+    let audioInput = null;
+    let audioProcessor = null;
+
+    function speakerConnected() {
+      return speakerReady && speakerSocket?.readyState === WebSocket.OPEN;
+    }
+
+    async function prepareAudioPipeline(stream) {
+      // AudioWorklet collects the laptop microphone as 16-kHz PCM.
+      // The processor outputs silence locally to avoid microphone feedback.
+      audioContext = new AudioContext({ sampleRate: 16000 });
+      await audioContext.audioWorklet.addModule('pcm-worklet.js');
+      audioInput = audioContext.createMediaStreamSource(stream);
+      audioProcessor = new AudioWorkletNode(audioContext, 'fair-pcm');
+      audioInput.connect(audioProcessor);
+      audioProcessor.connect(audioContext.destination);
+      audioProcessor.port.onmessage = event => {
+        // Never send audio when the button is released.
+        if (!talking || !speakerConnected()) return;
+        if (speakerSocket.bufferedAmount > 16384) return; // Drop packets if network is slow.
+        speakerSocket.send(event.data);
+      };
+      await audioContext.resume();
+    }
+
+    function closeAudioPipeline() {
+      if (audioInput) audioInput.disconnect();
+      if (audioProcessor) audioProcessor.disconnect();
+      audioInput = null;
+      audioProcessor = null;
+      const oldContext = audioContext;
+      audioContext = null;
+      if (oldContext) oldContext.close().catch(() => {});
+    }
+
+    function disconnectSpeaker() {
+      speakerReady = false;
+      if (speakerSocket) {
+        const oldSocket = speakerSocket;
+        speakerSocket = null;
+        oldSocket.close();
+      }
+      speakerStatus.textContent = 'Speaker: Disconnected';
+      connectSpeakerButton.disabled = false;
+      disconnectSpeakerButton.hidden = true;
+      if (talking) stopTalking();
+    }
+
+    function connectSpeaker() {
+      const url = speakerUrl.value.trim();
+      const pin = speakerPin.value.trim();
+      try {
+        const parsed = new URL(url);
+        if (!['ws:', 'wss:'].includes(parsed.protocol)) throw new Error('Use ws:// or wss://');
+        if (!pin) throw new Error('Enter the test PIN');
+        if (location.protocol === 'https:' && parsed.protocol !== 'wss:') {
+          throw new Error('HTTPS needs an encrypted wss:// server');
+        }
+      } catch (error) {
+        speakerStatus.textContent = 'Speaker: ' + error.message;
+        return;
+      }
+
+      disconnectSpeaker();
+      const socket = new WebSocket(url);
+      speakerSocket = socket;
+      speakerStatus.textContent = 'Speaker: Connecting';
+      connectSpeakerButton.disabled = true;
+      disconnectSpeakerButton.hidden = false;
+
+      socket.addEventListener('open', () => {
+        if (socket !== speakerSocket) return;
+        socket.send(JSON.stringify({ type: 'auth', pin }));
+      });
+      socket.addEventListener('message', event => {
+        if (socket !== speakerSocket) return;
+        try {
+          const message = JSON.parse(event.data);
+          if (message.type === 'ready') {
+            speakerReady = true;
+            speakerStatus.textContent = 'Speaker: Connected to Pi';
+          } else if (message.type === 'error') {
+            speakerStatus.textContent = 'Speaker: ' + message.message;
+          }
+        } catch (error) {
+          console.warn('Unrecognised Pi audio status:', error);
+        }
+      });
+      socket.addEventListener('close', event => {
+        if (socket !== speakerSocket) return;
+        disconnectSpeaker();
+        if (event.code === 1008) speakerStatus.textContent = 'Speaker: PIN or webpage address rejected';
+      });
+      socket.addEventListener('error', () => {
+        if (socket === speakerSocket) speakerStatus.textContent = 'Speaker: Connection error (check Pi IP)';
+      });
+    }
+
+    connectSpeakerButton.addEventListener('click', connectSpeaker);
+    disconnectSpeakerButton.addEventListener('click', disconnectSpeaker);
+  </script>
+</body>
+</html>
