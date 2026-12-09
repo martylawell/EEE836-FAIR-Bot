@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<!--
+  F.A.I.R. Robot Control Centre
+  Run it through a local server (not by double-clicking) or the mic won't work:
+    py call_server.py        then open http://127.0.0.1:5000  (includes Twilio calls)
+    py -m http.server 8000   then open http://localhost:8000
+-->
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>F.A.I.R. Robot — Control Centre</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;500;600;700&family=Orbitron:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- defer = run the scripts after the page has loaded -->
+  <script src="js/camera.js" defer></script>
+  <script src="js/sensors.js" defer></script>
+  <script src="js/voice.js" defer></script>
+  <script src="js/next-of-kin.js" defer></script>
+</head>
+<body>
+  <main class="dashboard">
+
+    <!-- Header -->
+    <div class="dashboard-header">
+      <header class="brand">
+        <img class="tower" src="images/radio_tower.png" alt="">
+        <h1>F.A.I.R. ROBOT CONTROL CENTRE</h1>
+        <img class="tower" src="images/radio_tower.png" alt="">
+      </header>
+      <p class="section-tag">CAMERA &amp; COMMUNICATION</p>
+    </div>
+
+    <div class="workspace">
+
+      <!-- LEFT: camera + camera controls -->
+      <section class="video-column">
+        <h2 class="section-title">LIVE RASPBERRY PI FEED</h2>
+
+        <div class="camera-area">
+          <div class="camera-stage">
+            <section class="camera-panel">
+
+              <div class="camera-placeholder" id="cameraPlaceholder">
+                <h3>CAMERA OFFLINE:</h3>
+                <p>waiting for video stream</p>
+                <img class="camera-icon" src="images/camera_offline.png" alt="No camera feed">
+              </div>
+
+              <!-- only one of these is shown at a time -->
+              <video id="cameraVideo" class="camera-feed" autoplay muted playsinline hidden></video>
+              <img id="piImage" class="camera-feed" alt="Raspberry Pi camera stream" hidden>
+              <iframe id="piFrame" class="camera-feed" title="Raspberry Pi camera page"
+                      sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer" hidden></iframe>
+
+              <span class="camera-mode" id="cameraMode" hidden></span>
+
+              <!-- sensor readings on top of the video (sensors.js) -->
+              <aside class="video-telemetry">
+                <div class="overlay-heading">
+                  <span>SENSOR READINGS</span>
+                  <span class="overlay-mode" id="sensorMode">NO LIVE DATA</span>
+                </div>
+                <div class="sensor-line"><span>Distance</span><strong id="distanceValue">-- cm</strong></div>
+                <div class="sensor-line"><span>Gas (rise above normal)</span><strong id="gasValue">--</strong></div>
+                <div class="sensor-line"><span>Temperature</span><strong id="tempValue">-- °C</strong></div>
+                <div class="sensor-line"><span>Humidity</span><strong id="humidityValue">-- %</strong></div>
+                <div class="sensor-line"><span>Status</span><strong class="status-pill" id="statusValue">--</strong></div>
+              </aside>
+
+              <div class="person-warning" id="personWarning" role="alert" hidden>
+                <span id="warningText">PERSON DETECTED</span>
+                <span class="warning-detail" id="warningDetail"></span>
+              </div>
+            </section>
+          </div>
+
+          <!-- camera controls (camera.js) -->
+          <div class="camera-controls">
+            <div class="control-row">
+              <label for="cameraSource">CAMERA SOURCE</label>
+              <select id="cameraSource">
+                <option value="offline">Camera Offline</option>
+                <option value="laptop">Laptop Camera (test)</option>
+                <option value="pi">Raspberry Pi Camera</option>
+              </select>
+            </div>
+
+            <div class="control-row" id="laptopControls" hidden>
+              <button id="startCamera" type="button">START LAPTOP CAMERA</button>
+              <button id="stopCamera" type="button" hidden>STOP CAMERA TEST</button>
+            </div>
+
+            <div class="control-row" id="piControls" hidden>
+              <label for="piUrl">PI STREAM ADDRESS</label>
+              <input id="piUrl" type="url" autocomplete="off" spellcheck="false"
+                     placeholder="http://PI_IP:8000/stream.mjpg">
+              <label for="piFormat">STREAM TYPE</label>
+              <select id="piFormat">
+                <option value="mjpeg">MJPEG / image stream</option>
+                <option value="page">Camera webpage (embedded)</option>
+              </select>
+              <button id="connectPi" type="button">CONNECT PI CAMERA</button>
+              <button id="disconnectPi" type="button" hidden>DISCONNECT</button>
+              <a id="openPiTab" href="#" target="_blank" rel="noopener noreferrer" hidden>OPEN IN NEW TAB</a>
+            </div>
+
+            <p class="hint" id="cameraHint"></p>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: sensors, voice, next-of-kin -->
+      <aside class="control-column">
+
+        <!-- Sensors (sensors.js) -->
+        <section class="panel sensor-panel">
+          <div class="panel-header">
+            <h2>SENSORS &amp; DETECTION</h2>
+            <span class="panel-status" id="sensorStatus">Robot data: Disconnected</span>
+          </div>
+          <p>Live readings (distance, gas, temperature and humidity) come from the robot's ESP32, through the Pi. Open <strong>CONNECT LIVE ESP32 DATA</strong> below and enter the Pi's address.</p>
+
+          <details class="sensor-settings">
+            <summary>CONNECT LIVE ESP32 DATA</summary>
+            <div class="control-row">
+              <label for="sensorUrl">Data address</label>
+              <input id="sensorUrl" type="url" value="ws://172.20.10.2:8765" autocomplete="off" spellcheck="false">
+              <button id="connectSensors" type="button">CONNECT DATA</button>
+              <button id="disconnectSensors" type="button" disabled>DISCONNECT</button>
+            </div>
+            <p class="hint" id="sensorHint">Not connected.</p>
+          </details>
+        </section>
+
+        <!-- Voice (voice.js) -->
+        <section class="panel voice-panel">
+          <div class="voice-info">
+            <h2>VOICE COMMUNICATION</h2>
+            <div class="small-status" id="speakerStatus">Speaker: Disconnected</div>
+            <div class="small-buttons">
+              <button id="connectSpeaker" type="button">CONNECT SPEAKER</button>
+              <button id="disconnectSpeaker" type="button" hidden>DISCONNECT</button>
+            </div>
+            <details class="popup" id="speakerSettings">
+              <summary>Speaker settings</summary>
+              <label for="speakerUrl">Raspberry Pi audio address</label>
+              <input id="speakerUrl" value="ws://172.20.10.2:8766" autocomplete="off" spellcheck="false">
+              <label for="speakerPin">PIN (same as on the Pi)</label>
+              <input id="speakerPin" type="password" placeholder="Press Enter to connect">
+            </details>
+          </div>
+
+          <button class="talk-button" type="button" id="talkButton" aria-pressed="false">
+            <span id="talkLabel">ENABLE<br>MIC</span>
+            <img class="mic-icon" src="images/microphone.png" alt="">
+          </button>
+        </section>
+
+        <!-- Next-of-kin (next-of-kin.js) -->
+        <section class="panel nok-panel">
+          <div class="nok-info">
+            <h2>NEXT-OF-KIN CONTACT</h2>
+            <span id="nokSummary">No contact saved yet</span>
+            <span class="nok-status" id="nokStatus"></span>
+          </div>
+          <div class="small-buttons">
+            <!-- uses Twilio when call_server.py has it set up, otherwise the laptop's phone app -->
+            <a id="nokCall" class="call-button" href="#" hidden>CALL</a>
+          </div>
+          <details class="popup" id="nokSettings">
+            <summary id="nokEditLabel">Add contact</summary>
+            <label for="nokName">Name</label>
+            <input id="nokName" autocomplete="off" placeholder="e.g. Mary Murphy">
+            <label for="nokRelation">Relationship</label>
+            <input id="nokRelation" autocomplete="off" placeholder="e.g. Daughter">
+            <label for="nokPhone">Phone number</label>
+            <input id="nokPhone" type="tel" autocomplete="off" placeholder="e.g. +44 7700 900123">
+            <div class="small-buttons">
+              <button id="nokSave" type="button">SAVE</button>
+              <button id="nokClear" type="button">DELETE CONTACT</button>
+            </div>
+            <p class="hint" id="nokHint"></p>
+
+            <div class="auto-call-settings" id="autoCallSettings" hidden>
+              <label for="callAccessCode">Twilio call access code (not saved)</label>
+              <input id="callAccessCode" type="password" autocomplete="off" placeholder="Team access code">
+              <p class="hint" id="autoCallInfo"></p>
+            </div>
+          </details>
+        </section>
+      </aside>
+    </div>
+
+    <!-- Status bar -->
+    <footer class="status-bar">
+      <div class="status"><span class="status-dot" id="cameraDot"></span><span id="cameraStatus">Camera: Disconnected</span></div>
+      <div class="status"><span class="status-dot" id="micDot"></span><span id="micStatus">Microphone: Off</span></div>
+    </footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,6 @@
+# Local credentials are private. Never commit these to GitHub.
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc

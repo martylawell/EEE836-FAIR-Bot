@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>F.A.I.R. Robot — Camera & Communication</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@400;500;600;700&family=Orbitron:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      /* Measured from your Canva PNG */
+      --navy: #1e2164;
+      --yellow: #f1c971;
+      --lavender: #c3c4df;
+      --purple: #6265a4;
+      --electric-blue: #3036c1;
+      --border-purple: #8184d4;
+      --red: #ed7777;
+      --grey: #cecece;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--navy);
+      color: var(--yellow);
+      font-family: "Oxanium", "Trebuchet MS", sans-serif;
+    }
+
+    .dashboard {
+      width: min(100% - 40px, 980px);
+      margin: 0 auto;
+      padding: 18px 0 36px;
+    }
+
+    .brand {
+      background: var(--yellow);
+      border: 2px solid var(--border-purple);
+      border-radius: 19px;
+      color: var(--electric-blue);
+      min-height: 110px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+    }
+
+    .brand h1 {
+      font-family: "Orbitron", "Oxanium", sans-serif;
+      font-size: clamp(19px, 4.4vw, 43px);
+      letter-spacing: .075em;
+      line-height: 1.15;
+      margin: 0;
+      text-align: center;
+      font-weight: 700;
+    }
+
+    .tower { width: clamp(32px, 6vw, 66px); height: auto; flex: 0 0 auto; }
+    .section-tag { text-align: center; font-size: clamp(14px, 2.4vw, 23px); font-weight: 700; letter-spacing: .08em; margin: 25px 0 55px; }
+    .section-title { text-align: center; font-family: "Orbitron", "Oxanium", sans-serif; font-size: clamp(17px, 3.4vw, 32px); font-weight: 700; letter-spacing: .085em; margin: 0 0 21px; }
+
+    .camera-panel {
+      width: 94%;
+      margin: 0 auto 22px;
+      border: 2px solid var(--border-purple);
+      border-radius: 24px;
+      background: var(--lavender);
+      min-height: 420px;
+      aspect-ratio: 1.82 / 1;
+      display: flex;
+      align-items: center;
+      flex-direction: column;
+      justify-content: center;
+      gap: 9px;
+      color: var(--electric-blue);
+      text-align: center;
+      overflow: hidden;
+    }
+
+    .camera-panel h3 { font-size: clamp(22px, 4.5vw, 43px); font-weight: 500; margin: 0; }
+    .camera-panel p { font-size: clamp(16px, 2.7vw, 29px); margin: 0; }
+    .camera-icon { width: clamp(120px, 24%, 225px); height: auto; margin-top: 38px; }
+
+    /* Camera preview: laptop test or future Pi stream */
+    .camera-panel { position: relative; }
+    .camera-placeholder { width: 100%; }
+    .camera-video, .pi-image, .pi-embed {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      border: 0;
+      background: #10143c;
+    }
+    .camera-placeholder[hidden], .camera-video[hidden],
+    .pi-image[hidden], .pi-embed[hidden], .camera-mode[hidden],
+    .camera-source-details[hidden], .camera-source-controls [hidden] {
+      display: none !important;
+    }
+    .camera-mode {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      z-index: 2;
+      border-radius: 9px;
+      padding: 7px 10px;
+      color: #fff;
+      background: rgba(30, 33, 100, .85);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: .04em;
+    }
+    .camera-source-controls {
+      width: 94%;
+      margin: -8px auto 20px;
+      padding: 15px 17px;
+      border: 1px solid var(--border-purple);
+      border-radius: 14px;
+      background: rgba(98, 101, 164, .35);
+    }
+    .camera-source-row, .camera-source-details {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .camera-source-row label, .camera-source-details label {
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: .04em;
+    }
+    .camera-source-details { margin-top: 12px; }
+    .camera-source-controls select,
+    .camera-source-controls input {
+      min-height: 39px;
+      border-radius: 8px;
+      border: 1px solid var(--border-purple);
+      padding: 8px 10px;
+      font: 500 14px 'Oxanium', sans-serif;
+      background: var(--lavender);
+      color: #202568;
+    }
+    #piUrl { flex: 1 1 235px; min-width: 160px; }
+    .camera-source-controls button {
+      padding: 10px 14px;
+      background: var(--yellow);
+      border: 1px solid var(--border-purple);
+      border-radius: 9px;
+      color: var(--electric-blue);
+      font: 700 13px 'Oxanium', sans-serif;
+      cursor: pointer;
+    }
+    .camera-source-controls button:hover { filter: brightness(1.05); }
+    .camera-source-controls button:disabled { opacity: .65; cursor: wait; }
+    #openPiTab {
+      color: var(--yellow);
+      font-size: 14px;
+      text-underline-offset: 3px;
+    }
+    .camera-test-hint {
+      font-size: 13px;
+      margin: 12px 0 0;
+      color: var(--lavender);
+      line-height: 1.5;
+    }
+
+    .voice-panel {
+      background: var(--purple);
+      border: 2px solid var(--border-purple);
+      border-radius: 24px;
+      width: 94%;
+      margin: 0 auto;
+      padding: 25px 36px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .voice-panel h2 {
+      font-family: "Orbitron", "Oxanium", sans-serif;
+      font-size: clamp(17px, 2.6vw, 28px);
+      letter-spacing: .03em;
+      margin: 0;
+    }
+
+    .talk-button {
+      background: var(--yellow);
+      color: var(--electric-blue);
+      border: 2px solid var(--border-purple);
+      border-radius: 22px;
+      width: clamp(145px, 29%, 260px);
+      min-height: 210px;
+      flex: 0 0 auto;
+      font-family: "Oxanium", sans-serif;
+      font-size: clamp(19px, 3vw, 33px);
+      font-weight: 500;
+      line-height: 1.3;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    .talk-button:hover { filter: brightness(1.05); }
+    .talk-button { touch-action: none; user-select: none; }
+    .talk-button.is-connecting { border-color: #ffffff; }
+    .talk-button.is-talking {
+      background: #cbebcf;
+      color: #21603a;
+      border-color: #59a873;
+    }
+    .talk-button:active { transform: scale(.98); }
+    .talk-button:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+    .mic-icon { width: 72px; max-height: 90px; object-fit: contain; }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      margin: 34px 18px 0;
+    }
+    .status { display: flex; align-items: center; gap: 16px; font-size: clamp(13px, 2.7vw, 27px); white-space: nowrap; }
+    .status-dot { width: 38px; height: 38px; flex: 0 0 38px; border-radius: 50%; background: var(--grey); }
+    .status-dot.offline { background: var(--red); }
+
+    @media(max-width: 720px) {
+      .dashboard { width: min(100% - 22px, 600px); padding-top: 9px; }
+      .brand { min-height: 74px; gap: 9px; padding: 10px 8px; border-radius: 12px; }
+      .tower { width: 37px; }
+      .section-tag { margin: 16px 0 37px; }
+      .camera-panel { min-height: 235px; border-radius: 15px; }
+      .camera-icon { margin-top: 15px; }
+      .voice-panel { padding: 12px 18px; border-radius: 15px; }
+      .talk-button { min-height: 130px; border-radius: 14px; }
+      .mic-icon { width: 45px; max-height: 60px; }
+      .status-bar { margin: 23px 7px 0; gap: 13px; }
+      .status { gap: 7px; }
+      .status-dot { width: 18px; height: 18px; flex-basis: 18px; }
+    }
+
+    @media(max-width: 420px) {
+      .tower { width: 26px; }
+      .voice-panel h2 { font-size: 13px; }
+      .talk-button { width: 108px; min-height: 118px; font-size: 17px; }
+      .status-bar { flex-wrap: wrap; }
+    }
+
+    /* Sensor and person detection overlays */
+    .camera-panel > .camera-video,
+    .camera-panel > .pi-image,
+    .camera-panel > .pi-embed { z-index: 0; }
+    .video-telemetry {
+      position: absolute;
+      z-index: 3;
+      right: 12px;
+      top: 12px;
+      width: min(40%, 264px);
+      border-radius: 12px;
+      padding: 11px 13px;
+      background: rgba(17, 24, 57, .88);
+      color: white;
+      text-align: left;
+      backdrop-filter: blur(5px);
+      box-shadow: 0 2px 15px rgba(0,0,0,.12);
+      pointer-events: none;
+    }
+    .video-telemetry .overlay-heading {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 8px;
+      color: var(--yellow);
+      font-weight: 700;
+      font-size: clamp(10px, 1.6vw, 14px);
+      letter-spacing: .035em;
+    }
+    .overlay-mode { font-size: 10px; color: #d7d9ee; font-weight: 500; }
+    .sensor-line {
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 3px 0;
+      border-top: 1px solid rgba(255,255,255,.13);
+      font-size: clamp(10px, 1.5vw, 14px);
+    }
+    .sensor-line strong { font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .person-warning {
+      position: absolute;
+      z-index: 4;
+      left: 12px;
+      right: 12px;
+      bottom: 12px;
+      padding: 11px 12px;
+      border: 2px solid #ffd9a5;
+      border-radius: 12px;
+      background: rgba(152, 36, 43, .96);
+      color: #fff;
+      box-shadow: 0 4px 18px rgba(0,0,0,.22);
+      pointer-events: none;
+      text-align: center;
+      font-weight: 700;
+      font-size: clamp(14px, 2.1vw, 22px);
+      letter-spacing: .045em;
+    }
+    .person-warning .warning-detail { display: block; margin-top: 4px; font-size: 12px; font-weight: 500; letter-spacing: 0; }
+    .person-warning[hidden] { display: none !important; }
+    .monitoring-controls {
+      width: 94%;
+      margin: 0 auto 22px;
+      padding: 17px;
+      border: 1px solid var(--border-purple);
+      background: rgba(98,101,164,.44);
+      border-radius: 16px;
+    }
+    .monitor-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 9px; }
+    .monitor-header h2 { margin: 0; font: 700 clamp(14px,2vw,19px) 'Orbitron', sans-serif; }
+    .monitor-status { font-size: 13px; color: #e6e6f7; }
+    .monitoring-controls p { color: #ececf6; line-height: 1.5; font-size: 13px; margin: 11px 0; }
+    .monitor-actions { display: flex; flex-wrap: wrap; gap: 9px; margin: 12px 0 8px; }
+    .monitoring-controls button {
+      padding: 10px 13px;
+      background: var(--yellow);
+      border: 1px solid var(--border-purple);
+      border-radius: 9px;
+      color: var(--electric-blue);
+      font: 700 13px 'Oxanium', sans-serif;
+      cursor: pointer;
+    }
+    .monitoring-controls button:disabled { opacity: .5; cursor: not-allowed; }
+    .monitoring-controls label { font-size: 13px; font-weight: 700; }
+    .monitoring-controls input {
+      flex: 1 1 220px;
+      min-width: 130px;
+      padding: 10px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border-purple);
+      background: var(--lavender);
+      color: #1e2164;
+      font: 500 14px 'Oxanium', sans-serif;
+    }
+    .monitor-input-row { display: flex; flex-wrap: wrap; gap: 9px; align-items: center; }
+    .monitoring-controls details { margin-top: 14px; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.25); }
+    .monitoring-controls summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--yellow); }
+    .monitor-note { color: #f5e0bd !important; }
+    .reserved-module {
+      width: 94%; margin: 16px auto 0;
+      border: 1px dashed var(--border-purple);
+      border-radius: 12px; padding: 13px 16px;
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      font-size: 14px; color: var(--lavender);
+    }
+    .reserved-module strong { color: var(--yellow); }
+
+    /* Emergency contact panel: practical demo calling, not emergency services. */
+    .contact-panel {
+      width: 94%; margin: 18px auto 0; padding: 22px 26px;
+      border: 2px solid var(--border-purple); border-radius: 20px;
+      background: rgba(98, 101, 164, .50); color: #fff;
+    }
+    .contact-heading { display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+    .contact-heading h2 { margin:0; font:700 clamp(16px, 2.4vw, 24px) 'Orbitron',sans-serif; color:var(--yellow); }
+    .contact-tag { padding:5px 9px; border-radius:7px; background:rgba(241,201,113,.16); border:1px solid var(--yellow); font-size:11px; color:var(--yellow); font-weight:700; }
+    .contact-panel p { line-height:1.5; font-size:13px; }
+    .contact-fields { display:grid; grid-template-columns:1fr 1.2fr; gap:12px; margin:15px 0; }
+    .contact-fields label { display:flex; flex-direction:column; gap:6px; font-weight:700; font-size:13px; }
+    .contact-fields input, .contact-code input {
+      min-width:0; width:100%; padding:11px 12px;
+      border:1px solid var(--border-purple); border-radius:9px;
+      background:var(--lavender); color:var(--navy); font:500 15px 'Oxanium',sans-serif;
+    }
+    .contact-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+    .contact-actions button, .contact-dialog-actions button, .contact-dialog-actions a {
+      min-height:42px; padding:10px 15px; border:1px solid var(--border-purple);
+      border-radius:10px; font:700 13px 'Oxanium',sans-serif;
+      cursor:pointer; text-decoration:none; text-align:center;
+    }
+    .contact-actions .contact-primary, .contact-dialog-actions .contact-primary {
+      background:#d9424f; color:#fff; border-color:#ff9ca5;
+    }
+    .contact-actions .contact-secondary, .contact-dialog-actions .contact-secondary {
+      background:var(--yellow); color:var(--electric-blue);
+    }
+    .contact-actions button:hover, .contact-dialog-actions button:hover, .contact-dialog-actions a:hover { filter:brightness(1.08); }
+    .contact-actions button:focus-visible, .contact-dialog-actions button:focus-visible,
+    .contact-dialog-actions a:focus-visible { outline:3px solid #fff; outline-offset:3px; }
+    .contact-actions [hidden], .contact-code[hidden], .contact-dialog-actions [hidden] { display:none !important; }
+    .contact-status { min-height:19px; margin:12px 0 0; color:#f3e6cf; font-size:13px; }
+    .contact-note { color:#dfdef4; }
+    .contact-code { margin:12px 0; max-width:370px; }
+    .contact-code label { display:block; margin-bottom:6px; font-weight:700; font-size:13px; }
+    .contact-dialog { width:min(92vw, 450px); padding:26px; border:2px solid var(--border-purple); border-radius:20px; background:var(--navy); color:white; box-shadow:0 20px 80px rgba(0,0,0,.6); }
+    .contact-dialog::backdrop { background:rgba(0,0,0,.65); }
+    .contact-dialog h2 { margin:0 0 14px; font:700 21px 'Orbitron',sans-serif; color:var(--yellow); }
+    .contact-dialog p { line-height:1.5; }
+    .contact-dialog-actions { display:flex; flex-wrap:wrap; gap:10px; justify-content:flex-end; margin-top:20px; }
+    @media (max-width:620px) {
+      .contact-panel { padding:16px; border-radius:14px; }
+      .contact-fields { grid-template-columns:1fr; }
+      .contact-actions > button { flex:1 1 170px; }
+    }
+
+    @media (max-width: 620px) {
+      .video-telemetry { width: min(49%, 210px); top: 7px; right: 7px; padding: 7px 8px; border-radius: 7px; }
+      .person-warning { bottom: 7px; left: 7px; right: 7px; padding: 7px; }
+      .person-warning .warning-detail { font-size: 10px; }
+      .camera-mode { top: 7px; left: 7px; font-size: 10px; max-width: 43%; padding: 4px 6px; }
+      .sensor-line { font-size: 10px; }
+      .overlay-mode { font-size: 9px; }
+      /* Keep the offline explanation clear of the sensor panel on narrow screens. */
+      .camera-placeholder { transform: translateY(42px); }
+      .camera-placeholder h3 { font-size: clamp(18px, 4.2vw, 23px); }
+      .camera-placeholder p { font-size: clamp(13px, 3.3vw, 17px); }
+      .camera-placeholder .camera-icon { width: 76px; margin-top: 10px; }
+    }
+
+  </style>
+</head>
+<body>
+  <main class="dashboard">
+    <header class="brand">
+      <img class="tower" src="images/radio_tower.png" alt="" aria-hidden="true">
+      <h1>F.A.I.R. ROBOT<br>CONTROL CENTRE</h1>
+      <img class="tower" src="images/radio_tower.png" alt="" aria-hidden="true">
+    </header>
+
+    <p class="section-tag">CAMERA &amp; COMMUNICATION</p>
+    <h2 class="section-title">LIVE RASPBERRY PI FEED</h2>
+
+    <section class="camera-panel" aria-label="Camera feed" id="cameraPanel">
+      <!-- Offline screen: retained from your Canva design -->
+      <div class="camera-placeholder" id="cameraPlaceholder">
+        <h3>CAMERA OFFLINE:</h3>
+        <p>waiting for video stream</p>
+        <img class="camera-icon" src="images/camera_offline.png" alt="No camera feed">
+      </div>
+
+      <!-- Local laptop webcam test -->
+      <video id="cameraVideo" class="camera-video" autoplay muted playsinline hidden></video>
+
+      <!-- Future Pi Camera: MJPEG image stream or a camera webpage -->
+      <img id="piImage" class="pi-image" alt="Raspberry Pi Camera stream" hidden>
+      <iframe id="piFrame" class="pi-embed" title="Raspberry Pi Camera webpage"
+              sandbox="allow-scripts allow-same-origin" referrerpolicy="no-referrer" hidden></iframe>
+      <span class="camera-mode" id="cameraMode" hidden></span>
+
+      <!-- These values stay unavailable until demo input or real Pi data arrives. -->
+      <aside class="video-telemetry" aria-label="Robot sensor readings">
+        <div class="overlay-heading"><span>SENSOR READINGS</span><span class="overlay-mode" id="sensorMode">NO LIVE DATA</span></div>
+        <div class="sensor-line"><span>Distance</span><strong id="distanceValue">-- cm</strong></div>
+        <div class="sensor-line"><span>Gas sensor 1</span><strong id="gasValue">-- raw</strong></div>
+        <div class="sensor-line"><span>Gas sensor 2</span><strong id="gas2Value">-- raw</strong></div>
+      </aside>
+      <div class="person-warning" id="personWarning" role="alert" aria-live="assertive" hidden>
+        <span id="warningText">PERSON DETECTED</span>
+        <span class="warning-detail" id="warningDetail">Possible person in camera view — operator review needed</span>
+      </div>
+
+    </section>
+
+    <div class="camera-source-controls">
+      <div class="camera-source-row">
+        <label for="cameraSource">CAMERA SOURCE</label>
+        <select id="cameraSource">
+          <option value="offline">Camera Offline</option>
+          <option value="laptop">Laptop Camera (test)</option>
+          <option value="pi">Raspberry Pi Camera</option>
+        </select>
+      </div>
+
+      <div class="camera-source-details" id="laptopControls" hidden>
+        <button id="startCamera" type="button">START LAPTOP CAMERA</button>
+        <button id="stopCamera" type="button" hidden>STOP CAMERA TEST</button>
+      </div>
+
+      <div class="camera-source-details" id="piControls" hidden>
+        <label for="piUrl">PI STREAM ADDRESS</label>
+        <input id="piUrl" type="url" inputmode="url" autocomplete="off"
+               spellcheck="false" placeholder="http://192.168.x.x:8080/stream">
+        <label for="piFormat">STREAM TYPE</label>
+        <select id="piFormat">
+          <option value="mjpeg">MJPEG / image stream</option>
+          <option value="page">Camera webpage (embedded)</option>
+        </select>
+        <button id="connectPi" type="button">CONNECT PI CAMERA</button>
+        <button id="disconnectPi" type="button" hidden>DISCONNECT</button>
+        <a id="openPiTab" href="#" target="_blank" rel="noopener noreferrer" hidden>
+          OPEN PI CAMERA IN NEW TAB
+        </a>
+      </div>
+      <p class="camera-test-hint" id="cameraHint">
+        Choose Laptop Camera to test now, or Raspberry Pi Camera to enter a stream address later.
+      </p>
+    </div>
+
+
+    <!-- Sensor overlays & person alert: these will receive Pi messages later -->
+    <section class="monitoring-controls" aria-label="Sensor monitoring and detection testing">
+      <div class="monitor-header">
+        <h2>SENSORS &amp; DETECTION</h2>
+        <span class="monitor-status" id="monitorStatus" aria-live="polite">Robot data: Disconnected</span>
+      </div>
+      <p>Test the display without the Pi. Sample readings and simulated alerts are always marked <strong>DEMO</strong>.</p>
+      <div class="monitor-actions">
+        <button id="demoSensors" type="button">DEMO SENSOR READINGS</button>
+        <button id="demoPerson" type="button">TEST PERSON WARNING</button>
+        <button id="clearDemo" type="button">CLEAR DEMO</button>
+      </div>
+      <details>
+        <summary>CONNECT LIVE ROBOT DATA (later)</summary>
+        <p>When the Pi is available, enter the WebSocket address of its sensor/detection service.</p>
+        <div class="monitor-input-row">
+          <label for="telemetryUrl">Robot data URL</label>
+          <input id="telemetryUrl" type="url" placeholder="ws://192.168.x.x:8765" autocomplete="off" spellcheck="false">
+          <button id="connectTelemetry" type="button">CONNECT DATA</button>
+          <button id="disconnectTelemetry" type="button" disabled>DISCONNECT</button>
+        </div>
+        <p class="monitor-note" id="telemetryHint">No live Pi service is connected. Demo buttons do not analyse camera footage.</p>
+      </details>
+    </section>
+
+    <section class="voice-panel" aria-label="Voice communication">
+      <h2>VOICE COMMUNICATION</h2>
+      <button class="talk-button" type="button" id="talkButton"
+              title="First click enables microphone, then hold to talk"
+              aria-label="Enable microphone, then hold to talk" aria-pressed="false">
+        <span id="talkLabel">ENABLE<br>MIC</span>
+        <img class="mic-icon" src="images/microphone.png" alt="">
+      </button>
+    </section>
+
+    <!-- Functional contact hand-off. It NEVER silently calls 999/112. -->
+    <section class="contact-panel" aria-labelledby="contactTitle">
+      <div class="contact-heading">
+        <h2 id="contactTitle">EMERGENCY CONTACT</h2>
+        <span class="contact-tag">CLASS DEMONSTRATION</span>
+      </div>
+      <p>Contact an agreed team member after an operator confirms the action. This is not an emergency-services connection.</p>
+      <div class="contact-fields">
+        <label for="contactName">TEAM CONTACT NAME
+          <input id="contactName" type="text" maxlength="60" autocomplete="off" placeholder="e.g. Team leader">
+        </label>
+        <label for="contactNumber">TEAM CONTACT PHONE NUMBER
+          <input id="contactNumber" type="tel" autocomplete="off" inputmode="tel" placeholder="07... or +44...">
+        </label>
+      </div>
+      <div class="contact-actions">
+        <button id="saveContact" class="contact-secondary" type="button">SAVE ON THIS DEVICE</button>
+        <button id="dialContact" class="contact-primary" type="button">CALL TEAM CONTACT</button>
+        <button id="serverCall" class="contact-primary" type="button" hidden>PLACE LIVE DEMO CALL</button>
+        <button id="clearContact" class="contact-secondary" type="button">CLEAR CONTACT</button>
+      </div>
+      <div class="contact-code" id="callCodeContainer" hidden>
+        <label for="callAccessCode">Demo calling service access code (not saved)</label>
+        <input type="password" id="callAccessCode" autocomplete="off" spellcheck="false"
+               placeholder="Access code provided by team administrator">
+        <p class="contact-note" id="configuredCallDestination"></p>
+      </div>
+      <p class="contact-status" id="contactStatus" aria-live="polite">Enter a teammate's agreed phone number. Calling opens the device's dialler.</p>
+      <p class="contact-note">On a laptop, the dialler button only works if a calling application handles telephone links. The optional server call requires a separately configured calling provider.</p>
+    </section>
+
+    <!-- Confirmation to prevent accidental calls in a class demonstration. -->
+    <dialog class="contact-dialog" id="contactConfirm" aria-labelledby="confirmContactTitle">
+      <h2 id="confirmContactTitle">CONFIRM CONTACT</h2>
+      <p id="confirmContactText"></p>
+      <p id="confirmContactDetails" class="contact-note"></p>
+      <div class="contact-dialog-actions">
+        <button type="button" id="cancelContactCall" class="contact-secondary">CANCEL</button>
+        <!-- Direct anchor retains the user's click for tel: links -->
+        <a id="confirmDialLink" class="contact-primary" href="tel:" hidden>OPEN PHONE DIALLER</a>
+        <button type="button" id="confirmServerCall" class="contact-primary" hidden>PLACE TEST CALL</button>
+      </div>
+    </dialog>
+
+    <footer class="status-bar" aria-label="Connection status">
+      <div class="status"><span class="status-dot offline" id="cameraDot"></span><span id="cameraStatus" aria-live="polite">Camera: Disconnected</span></div>
+      <div class="status"><span class="status-dot" id="micDot"></span><span id="micStatus" aria-live="polite">Microphone: Inactive</span></div>
+    </footer>
+  </main>
+
+  <script>
+    // Sensor readings and person detections are separate from camera video.
+    // The browser does NOT perform YOLO inference: the Raspberry Pi will do that.
+    const distanceValue = document.getElementById('distanceValue');
+    const gasValue = document.getElementById('gasValue');
+    const gas2Value = document.getElementById('gas2Value');
+    const sensorMode = document.getElementById('sensorMode');
+    const personWarning = document.getElementById('personWarning');
+    const warningText = document.getElementById('warningText');
+    const warningDetail = document.getElementById('warningDetail');
+    const monitorStatus = document.getElementById('monitorStatus');
+    const telemetryHint = document.getElementById('telemetryHint');
+    const telemetryUrl = document.getElementById('telemetryUrl');
+    const connectTelemetryButton = document.getElementById('connectTelemetry');
+    const disconnectTelemetryButton = document.getElementById('disconnectTelemetry');
+    const demoSensorsButton = document.getElementById('demoSensors');
+    const demoPersonButton = document.getElementById('demoPerson');
+    const clearDemoButton = document.getElementById('clearDemo');
+    let robotSocket = null;
+    let socketGeneration = 0;
+    let lastSensorUpdate = 0;
+    let detectionClearTimer = null;
+    let liveDetected = false;
+    const STALE_AFTER_MS = 6000;
+
+    function resetSensorDisplay(mode = 'NO LIVE DATA') {
+      distanceValue.textContent = '-- cm';
+      gasValue.textContent = '-- raw';
+      gas2Value.textContent = '-- raw';
+      sensorMode.textContent = mode;
+      lastSensorUpdate = 0;
+    }
+
+    function setPersonWarning(active, demo = false, confidence = null) {
+      personWarning.hidden = !active;
+      warningText.textContent = demo ? 'DEMO: PERSON DETECTED' : 'PERSON DETECTED';
+      warningDetail.textContent = demo
+        ? 'SIMULATED WARNING — no camera recognition has occurred'
+        : 'Possible person in camera view — operator review needed' +
+          (Number.isFinite(confidence) ? ' (model confidence ' + Math.round(confidence * 100) + '%)' : '');
+    }
+
+    function setSensorReadings(data, isDemo = false) {
+      // Uncalibrated MQ gas readings are RAW values, never declared as safe/unsafe or ppm.
+      const distance = Number(data.distance_cm);
+      const gas1 = Number(data.gas_raw);
+      const gas2 = data.gas2_raw == null ? NaN : Number(data.gas2_raw);
+      distanceValue.textContent = data.distance_cm != null && Number.isFinite(distance) && distance >= 0
+        ? distance.toFixed(1) + ' cm' : '-- cm';
+      gasValue.textContent = data.gas_raw != null && Number.isFinite(gas1) && gas1 >= 0
+        ? Math.round(gas1) + ' raw' : '-- raw';
+      gas2Value.textContent = Number.isFinite(gas2) && gas2 >= 0
+        ? Math.round(gas2) + ' raw' : '-- raw';
+      sensorMode.textContent = isDemo ? 'DEMO · NOT LIVE' : 'LIVE FROM PI';
+      lastSensorUpdate = isDemo ? 0 : Date.now();
+    }
+
+    function demoAllowed() {
+      if (robotSocket && robotSocket.readyState === WebSocket.OPEN) {
+        telemetryHint.textContent = 'Disconnect live robot data before using simulated tests.';
+        return false;
+      }
+      return true;
+    }
+
+    demoSensorsButton.addEventListener('click', () => {
+      if (!demoAllowed()) return;
+      setSensorReadings({ distance_cm: 82.4, gas_raw: 412, gas2_raw: 387 }, true);
+      monitorStatus.textContent = 'Robot data: DEMO only';
+    });
+    demoPersonButton.addEventListener('click', () => {
+      if (!demoAllowed()) return;
+      setPersonWarning(true, true);
+      monitorStatus.textContent = 'Person alert: SIMULATED';
+    });
+    clearDemoButton.addEventListener('click', () => {
+      if (!demoAllowed()) return;
+      resetSensorDisplay();
+      setPersonWarning(false);
+      monitorStatus.textContent = 'Robot data: Disconnected';
+    });
+
+    function disconnectTelemetry() {
+      socketGeneration++;
+      if (robotSocket) {
+        robotSocket.close();
+        robotSocket = null;
+      }
+      if (detectionClearTimer) clearTimeout(detectionClearTimer);
+      detectionClearTimer = null;
+      liveDetected = false;
+      resetSensorDisplay();
+      setPersonWarning(false);
+      monitorStatus.textContent = 'Robot data: Disconnected';
+      connectTelemetryButton.disabled = false;
+      disconnectTelemetryButton.disabled = true;
+      demoSensorsButton.disabled = false;
+      demoPersonButton.disabled = false;
+      clearDemoButton.disabled = false;
+    }
+
+    function connectTelemetry() {
+      let parsed;
+      try {
+        parsed = new URL(telemetryUrl.value.trim());
+        if (!['ws:', 'wss:'].includes(parsed.protocol)) {
+          throw new Error('Use a ws:// or wss:// URL.');
+        }
+        if (location.protocol === 'https:' && parsed.protocol !== 'wss:') {
+          throw new Error('An HTTPS page must use an encrypted wss:// connection.');
+        }
+      } catch (error) {
+        telemetryHint.textContent = 'Invalid robot data address: ' + error.message;
+        return;
+      }
+      disconnectTelemetry();
+      const generation = ++socketGeneration;
+      let socket;
+      try { socket = new WebSocket(parsed.href); }
+      catch (error) {
+        telemetryHint.textContent = 'Could not begin connection: ' + error.message;
+        return;
+      }
+      robotSocket = socket;
+      resetSensorDisplay('WAITING FOR DATA');
+      monitorStatus.textContent = 'Robot data: Connecting';
+      telemetryHint.textContent = 'Connecting to the Pi sensor/detection server…';
+      connectTelemetryButton.disabled = true;
+      disconnectTelemetryButton.disabled = false;
+      demoSensorsButton.disabled = true;
+      demoPersonButton.disabled = true;
+      clearDemoButton.disabled = true;
+      socket.addEventListener('open', () => {
+        if (generation !== socketGeneration) return;
+        monitorStatus.textContent = 'Robot data: Connected (waiting for readings)';
+        telemetryHint.textContent = 'Connected. Waiting for sensor and detection messages from the Pi.';
+      });
+      socket.addEventListener('message', event => {
+        if (generation !== socketGeneration) return;
+        let data;
+        try { data = JSON.parse(event.data); }
+        catch { console.warn('Ignored non-JSON robot message'); return; }
+        if (!data || typeof data !== 'object') return;
+        if (data.type === 'telemetry') {
+          setSensorReadings(data);
+          monitorStatus.textContent = 'Robot data: Live';
+        }
+        if (data.type === 'person_detection') {
+          if (detectionClearTimer) clearTimeout(detectionClearTimer);
+          detectionClearTimer = null;
+          if (data.detected === true) {
+            liveDetected = true;
+            setPersonWarning(true, false, typeof data.confidence === 'number' ? data.confidence : null);
+          } else if (data.detected === false) {
+            // Short hold avoids a rapid warning flicker between YOLO frames.
+            detectionClearTimer = setTimeout(() => {
+              liveDetected = false;
+              setPersonWarning(false);
+            }, 3500);
+          }
+        }
+      });
+      socket.addEventListener('close', () => {
+        if (generation !== socketGeneration) return;
+        disconnectTelemetry();
+        telemetryHint.textContent = 'Connection closed. Check Pi power, network, and server address.';
+      });
+      socket.addEventListener('error', () => {
+        if (generation !== socketGeneration) return;
+        telemetryHint.textContent = 'Connection error. Check the WebSocket server and browser Console.';
+      });
+    }
+
+    connectTelemetryButton.addEventListener('click', connectTelemetry);
+    disconnectTelemetryButton.addEventListener('click', disconnectTelemetry);
+    // Never continue showing readings as "live" after the stream stops updating.
+    setInterval(() => {
+      if (lastSensorUpdate && Date.now() - lastSensorUpdate > STALE_AFTER_MS) {
+        resetSensorDisplay('DATA STALE');
+        monitorStatus.textContent = 'Robot data: Stale readings';
+      }
+    }, 1000);
+    window.addEventListener('pagehide', disconnectTelemetry);
+
+    // Camera source selector. This is separate from the working microphone code.
+    const cameraPlaceholder = document.getElementById('cameraPlaceholder');
+    const cameraVideo = document.getElementById('cameraVideo');
+    const piImage = document.getElementById('piImage');
+    const piFrame = document.getElementById('piFrame');
+    const cameraMode = document.getElementById('cameraMode');
+    const cameraDot = document.getElementById('cameraDot');
+    const cameraStatus = document.getElementById('cameraStatus');
+    const cameraHint = document.getElementById('cameraHint');
+    const cameraSource = document.getElementById('cameraSource');
+    const laptopControls = document.getElementById('laptopControls');
+    const piControls = document.getElementById('piControls');
+    const startCameraButton = document.getElementById('startCamera');
+    const stopCameraButton = document.getElementById('stopCamera');
+    const piUrlInput = document.getElementById('piUrl');
+    const piFormat = document.getElementById('piFormat');
+    const connectPiButton = document.getElementById('connectPi');
+    const disconnectPiButton = document.getElementById('disconnectPi');
+    const openPiTab = document.getElementById('openPiTab');
+
+    let laptopCameraStream = null;
+    let cameraRequestId = 0;
+    let laptopStarting = false;
+    let piActive = false;
+
+    function setCameraStatus(message, colour = '#ed7777') {
+      cameraStatus.textContent = 'Camera: ' + message;
+      cameraDot.classList.remove('offline');
+      cameraDot.style.backgroundColor = colour;
+    }
+
+    function clearCameraMedia() {
+      // Invalidate pending webcam permission responses.
+      cameraRequestId++;
+      if (laptopCameraStream) {
+        laptopCameraStream.getTracks().forEach(track => track.stop());
+        laptopCameraStream = null;
+      }
+      cameraVideo.pause();
+      cameraVideo.srcObject = null;
+      cameraVideo.hidden = true;
+      piImage.hidden = true;
+      piImage.removeAttribute('src');
+      piFrame.hidden = true;
+      piFrame.src = 'about:blank';
+      cameraPlaceholder.hidden = false;
+      cameraMode.hidden = true;
+      cameraMode.textContent = '';
+      laptopStarting = false;
+      piActive = false;
+      startCameraButton.disabled = false;
+      startCameraButton.hidden = false;
+      stopCameraButton.hidden = true;
+      connectPiButton.disabled = false;
+      connectPiButton.hidden = false;
+      disconnectPiButton.hidden = true;
+      setCameraStatus('Disconnected');
+    }
+
+    function chooseCameraSource() {
+      clearCameraMedia();
+      const selected = cameraSource.value;
+      laptopControls.hidden = selected !== 'laptop';
+      piControls.hidden = selected !== 'pi';
+      openPiTab.hidden = true;
+      if (selected === 'laptop') {
+        cameraHint.textContent = 'Laptop test only — this is not the Raspberry Pi feed.';
+      } else if (selected === 'pi') {
+        cameraHint.textContent = 'Enter the exact address used to view the Pi stream. The Pi must be switched on and reachable.';
+      } else {
+        cameraHint.textContent = 'Camera offline. Select a source when you want to test video.';
+      }
+    }
+
+    async function startCameraTest() {
+      if (cameraSource.value !== 'laptop' || laptopStarting || laptopCameraStream) return;
+      laptopStarting = true;
+      const request = ++cameraRequestId;
+      startCameraButton.disabled = true;
+      setCameraStatus('Starting laptop test', '#f1c971');
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error('Camera permission requires localhost, HTTPS, or a trusted local file.');
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        if (request !== cameraRequestId || cameraSource.value !== 'laptop') {
+          stream.getTracks().forEach(track => track.stop());
+          return;
+        }
+        laptopCameraStream = stream;
+        cameraVideo.srcObject = stream;
+        cameraVideo.hidden = false;
+        await cameraVideo.play();
+        if (request !== cameraRequestId || cameraSource.value !== 'laptop') return;
+        cameraPlaceholder.hidden = true;
+        cameraMode.textContent = 'LAPTOP CAMERA · TEST MODE';
+        cameraMode.hidden = false;
+        startCameraButton.hidden = true;
+        stopCameraButton.hidden = false;
+        setCameraStatus('Laptop test (Pi offline)', '#59c98a');
+        cameraHint.textContent = 'Live picture is from your laptop webcam, not the Pi Camera.';
+        const track = stream.getVideoTracks()[0];
+        if (track) track.addEventListener('ended', () => {
+          if (cameraSource.value === 'laptop') stopCameraTest();
+        }, {once: true});
+      } catch (error) {
+        if (request !== cameraRequestId) return;
+        console.error('[F.A.I.R.] Laptop camera test failed:', error);
+        clearCameraMedia();
+        setCameraStatus('Laptop test unavailable');
+        cameraHint.textContent = 'Check laptop camera permission and whether another app is using the webcam.';
+      } finally {
+        if (request === cameraRequestId) {
+          laptopStarting = false;
+          startCameraButton.disabled = false;
+        }
+      }
+    }
+
+    function stopCameraTest() {
+      clearCameraMedia();
+      cameraHint.textContent = 'Laptop camera stopped. Click START LAPTOP CAMERA to test it again.';
+    }
+
+    function parseStreamAddress() {
+      const raw = piUrlInput.value.trim();
+      if (!raw) throw new Error('Enter the Pi Camera stream address first.');
+      let url;
+      try { url = new URL(raw); } catch { throw new Error('Enter a complete URL starting with http:// or https://.'); }
+      if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+        throw new Error('Use an HTTP or HTTPS camera URL.');
+      }
+      // Don't silently fail when an HTTPS page tries to embed HTTP video.
+      if (window.location.protocol === 'https:' && url.protocol === 'http:') {
+        throw new Error('An HTTPS page may block an HTTP camera stream. Use HTTPS for both.');
+      }
+      return url.href;
+    }
+
+    function stopPiCamera() {
+      clearCameraMedia();
+      cameraHint.textContent = 'Pi Camera disconnected. You can connect again when its stream is available.';
+    }
+
+    function connectPiCamera() {
+      if (cameraSource.value !== 'pi') return;
+      let url;
+      try {
+        url = parseStreamAddress();
+      } catch (error) {
+        setCameraStatus('Pi address needed');
+        cameraHint.textContent = error.message;
+        return;
+      }
+      clearCameraMedia();
+      const request = cameraRequestId;
+      piActive = true;
+      cameraPlaceholder.hidden = true;
+      cameraMode.textContent = 'RASPBERRY PI CAMERA';
+      cameraMode.hidden = false;
+      connectPiButton.hidden = true;
+      disconnectPiButton.hidden = false;
+      openPiTab.href = url;
+      openPiTab.hidden = false;
+      setCameraStatus('Connecting to Pi', '#f1c971');
+      cameraHint.textContent = 'Waiting for video. If the Pi is off or the URL is wrong, the preview will remain unavailable.';
+
+      if (piFormat.value === 'mjpeg') {
+        // An <img> can display an MJPEG stream served as multipart/x-mixed-replace.
+        piImage.onload = () => {
+          if (request !== cameraRequestId || !piActive) return;
+          setCameraStatus('Pi image received', '#59c98a');
+          cameraHint.textContent = 'Pi image received. Check visually that the picture updates continuously.';
+        };
+        piImage.onerror = () => {
+          if (request !== cameraRequestId || !piActive) return;
+          piImage.hidden = true;
+          cameraPlaceholder.hidden = false;
+          setCameraStatus('Pi stream unavailable');
+          cameraHint.textContent = 'Could not load the image stream. Check Pi power, URL and stream format.';
+        };
+        piImage.hidden = false;
+        piImage.src = url;
+      } else {
+        // iframe load does NOT prove a camera is connected. The page may forbid embedding.
+        piFrame.onload = () => {
+          if (request !== cameraRequestId || !piActive) return;
+          setCameraStatus('Pi page opened — verify video', '#f1c971');
+          cameraHint.textContent = 'Check that video is visible. Some camera webpages block embedding; use OPEN PI CAMERA IN NEW TAB if needed.';
+        };
+        piFrame.hidden = false;
+        piFrame.src = url;
+      }
+      console.log('[F.A.I.R.] Attempting Pi Camera display:', piFormat.value, url);
+    }
+
+    cameraSource.addEventListener('change', chooseCameraSource);
+    startCameraButton.addEventListener('click', startCameraTest);
+    stopCameraButton.addEventListener('click', stopCameraTest);
+    connectPiButton.addEventListener('click', connectPiCamera);
+    disconnectPiButton.addEventListener('click', stopPiCamera);
+    piFormat.addEventListener('change', () => { if (piActive) stopPiCamera(); });
+    piUrlInput.addEventListener('keydown', event => {
+      if (event.key === 'Enter') { event.preventDefault(); connectPiCamera(); }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && cameraSource.value === 'laptop') stopCameraTest();
+    });
+    window.addEventListener('pagehide', clearCameraMedia);
+    chooseCameraSource();
+
+    const talkButton = document.getElementById('talkButton');
+    const talkLabel = document.getElementById('talkLabel');
+    const micStatus = document.getElementById('micStatus');
+    const micDot = document.getElementById('micDot');
+
+    // One microphone stream for this page session.
+    // Hold/release only mutes and unmutes the existing audio track.
+    let microphoneStream = null;
+    let microphoneTrack = null;
+    let requestingPermission = false;
+    let talking = false;
+    let closingPage = false;
+
+    function status(message, colour) {
+      micStatus.textContent = 'Microphone: ' + message;
+      micDot.style.backgroundColor = colour;
+    }
+
+    function setTalkVisual(active) {
+      talking = active;
+      talkButton.classList.toggle('is-talking', active);
+      talkButton.setAttribute('aria-pressed', String(active));
+      talkLabel.innerHTML = active ? 'MIC<br>ACTIVE' : 'HOLD TO<br>TALK';
+    }
+
+    // Run once from a button press. Do NOT stop the track after permission.
+    async function enableMicrophone() {
+      if (requestingPermission || microphoneTrack) return;
+      requestingPermission = true;
+      talkButton.classList.add('is-connecting');
+      talkLabel.innerHTML = 'ALLOW<br>MIC';
+      status('Requesting permission', '#f1c971');
+      console.log('[F.A.I.R.] Requesting microphone permission');
+
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error('Microphone access requires a secure page (localhost or HTTPS).');
+        }
+
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        if (closingPage) {
+          stream.getTracks().forEach(track => track.stop());
+          return;
+        }
+
+        microphoneStream = stream;
+        microphoneTrack = stream.getAudioTracks()[0];
+        if (!microphoneTrack) throw new Error('No audio track was returned.');
+
+        // Off by default. A disabled audio track produces silent samples.
+        microphoneTrack.enabled = false;
+        microphoneTrack.addEventListener('ended', () => {
+          microphoneStream = null;
+          microphoneTrack = null;
+          setTalkVisual(false);
+          talkLabel.innerHTML = 'ENABLE<br>MIC';
+          status('Disconnected', '#ed7777');
+          console.log('[F.A.I.R.] Microphone connection ended');
+        });
+
+        setTalkVisual(false);
+        status('Ready (muted)', '#cecece');
+        talkButton.setAttribute('aria-label', 'Hold to talk');
+        console.log('[F.A.I.R.] Microphone ready and muted');
+      } catch (error) {
+        if (microphoneStream) {
+          microphoneStream.getTracks().forEach(track => track.stop());
+        }
+        microphoneStream = null;
+        microphoneTrack = null;
+        talkLabel.innerHTML = 'ENABLE<br>MIC';
+        status('Unavailable', '#ed7777');
+        console.error('[F.A.I.R.] Microphone permission failed:', error);
+      } finally {
+        requestingPermission = false;
+        talkButton.classList.remove('is-connecting');
+      }
+    }
+
+    function startTalking() {
+      if (talking || !microphoneTrack || microphoneTrack.readyState !== 'live') return;
+      microphoneTrack.enabled = true;
+      setTalkVisual(true);
+      status('Active (local test)', '#59c98a');
+      console.log('[F.A.I.R.] Microphone active');
+    }
+
+    function stopTalking() {
+      if (!talking) return;
+      if (microphoneTrack) microphoneTrack.enabled = false;
+      setTalkVisual(false);
+      status('Ready (muted)', '#cecece');
+      console.log('[F.A.I.R.] Microphone muted');
+    }
+
+    talkButton.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      event.preventDefault();
+      if (!microphoneTrack) {
+        enableMicrophone(); // first press = permission only
+      } else {
+        startTalking(); // later presses = immediate active state
+      }
+    });
+
+    // Releasing anywhere mutes the microphone.
+    window.addEventListener('pointerup', stopTalking);
+    window.addEventListener('pointercancel', stopTalking);
+
+    talkButton.addEventListener('keydown', (event) => {
+      if (event.key !== ' ' && event.key !== 'Enter') return;
+      event.preventDefault();
+      if (event.repeat) return;
+      if (!microphoneTrack) enableMicrophone();
+      else startTalking();
+    });
+    talkButton.addEventListener('keyup', (event) => {
+      if (event.key === ' ' || event.key === 'Enter') {
+        event.preventDefault();
+        stopTalking();
+      }
+    });
+
+    // Mute immediately when the page loses attention.
+    window.addEventListener('blur', stopTalking);
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) stopTalking();
+    });
+
+    window.addEventListener('pagehide', () => {
+      closingPage = true;
+      stopTalking();
+      if (microphoneStream) {
+        microphoneStream.getTracks().forEach(track => track.stop());
+      }
+    });
+
+    // --- Team contact / emergency-button DEMONSTRATOR ---
+    // A tel: link delegates calling to a phone/dialler app. It does not itself place a call.
+    // The optional server mode needs a configured backend; never put provider API keys here.
+    const contactNameInput = document.getElementById('contactName');
+    const contactNumberInput = document.getElementById('contactNumber');
+    const contactStatus = document.getElementById('contactStatus');
+    const contactDialog = document.getElementById('contactConfirm');
+    const confirmContactText = document.getElementById('confirmContactText');
+    const confirmContactDetails = document.getElementById('confirmContactDetails');
+    const confirmDialLink = document.getElementById('confirmDialLink');
+    const confirmServerCall = document.getElementById('confirmServerCall');
+    const serverCallButton = document.getElementById('serverCall');
+    const callCodeContainer = document.getElementById('callCodeContainer');
+    const callAccessCode = document.getElementById('callAccessCode');
+    let demoRecipientMasked = 'configured teammate';
+
+    // Normalize UK phone numbers into international E.164 format.
+    // This form is intended for consenting team contacts, not emergency-service numbers.
+    function normaliseContactNumber(input) {
+      const value = input.replace(/[\s().-]/g, '');
+      if (/^0[1-9]\d{8,9}$/.test(value)) return '+44' + value.slice(1);
+      if (/^\+[1-9]\d{7,14}$/.test(value)) return value;
+      return null;
+    }
+
+    function saveContactToBrowser() {
+      const number = normaliseContactNumber(contactNumberInput.value);
+      if (!number) {
+        contactStatus.textContent = 'Enter a valid phone number, for example 07... or +44...';
+        return;
+      }
+      try {
+        // Data is saved ONLY in this browser, not on GitHub or the Raspberry Pi.
+        localStorage.setItem('fair-team-contact', JSON.stringify({
+          name: contactNameInput.value.trim().slice(0, 60), number
+        }));
+        contactStatus.textContent = 'Team contact saved on this browser only.';
+      } catch (_) {
+        contactStatus.textContent = 'Browser storage unavailable. The number can still be used this session.';
+      }
+    }
+
+    function closeContactDialog() { contactDialog.close(); }
+
+    function openContactConfirmation(action) {
+      confirmDialLink.hidden = true;
+      confirmServerCall.hidden = true;
+      if (action === 'dial') {
+        const number = normaliseContactNumber(contactNumberInput.value);
+        if (!number) {
+          contactStatus.textContent = 'Enter a valid team contact number before calling.';
+          return;
+        }
+        confirmContactText.textContent = 'Open the phone dialler for ' +
+          (contactNameInput.value.trim() || 'your team contact') + '?';
+        confirmContactDetails.textContent = number +
+          ' — Your browser will hand this to a calling app. The website cannot verify a call was made.';
+        confirmDialLink.href = 'tel:' + number;
+        confirmDialLink.hidden = false;
+      } else {
+        if (!callAccessCode.value.trim()) {
+          contactStatus.textContent = 'Enter the private demo calling access code first.';
+          return;
+        }
+        confirmContactText.textContent = 'Request a real outbound DEMO call to the pre-approved recipient?';
+        confirmContactDetails.textContent = 'Recipient: ' + demoRecipientMasked +
+          '. The server will call its fixed, allowlisted number; charges may apply. Never use 999 or 112.';
+        confirmServerCall.hidden = false;
+      }
+      contactDialog.showModal();
+    }
+
+    document.getElementById('saveContact').addEventListener('click', saveContactToBrowser);
+    document.getElementById('clearContact').addEventListener('click', () => {
+      contactNameInput.value = '';
+      contactNumberInput.value = '';
+      try { localStorage.removeItem('fair-team-contact'); } catch (_) {}
+      contactStatus.textContent = 'Contact cleared on this browser.';
+    });
+    document.getElementById('dialContact').addEventListener('click', () => openContactConfirmation('dial'));
+    document.getElementById('cancelContactCall').addEventListener('click', closeContactDialog);
+    serverCallButton.addEventListener('click', () => openContactConfirmation('server'));
+
+    confirmDialLink.addEventListener('click', () => {
+      contactStatus.textContent = 'Dialler hand-off requested. No call is confirmed by this webpage.';
+      closeContactDialog();
+    });
+
+    // If a same-origin provider-backed service is installed, reveal its button.
+    async function findDemoCallingService() {
+      if (!['http:', 'https:'].includes(location.protocol)) return;
+      try {
+        const response = await fetch('/api/call-service', { cache: 'no-store' });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (data.ready === true) {
+          demoRecipientMasked = data.recipient_masked || 'configured teammate';
+          document.getElementById('configuredCallDestination').textContent =
+            'Server recipient: ' + demoRecipientMasked + '. The typed dialler number is separate.';
+          callCodeContainer.hidden = false;
+          serverCallButton.hidden = false;
+        }
+      } catch (_) { /* The HTML-only dialler still works without a server. */ }
+    }
+
+    confirmServerCall.addEventListener('click', async () => {
+      const code = callAccessCode.value;
+      closeContactDialog();
+      serverCallButton.disabled = true;
+      contactStatus.textContent = 'Requesting an outbound test call…';
+      try {
+        const response = await fetch('/api/emergency-call', {
+          method: 'POST',
+          headers: { 'X-FAIR-Call-Key': code },
+          cache: 'no-store'
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || 'Server rejected the request');
+        contactStatus.textContent = 'Provider accepted call request. Ringing/answering is NOT verified.';
+      } catch (error) {
+        contactStatus.textContent = 'Call not confirmed: ' + error.message;
+      } finally {
+        serverCallButton.disabled = false;
+      }
+    });
+
+    try {
+      const savedContact = JSON.parse(localStorage.getItem('fair-team-contact') || 'null');
+      if (savedContact && typeof savedContact.number === 'string') {
+        contactNameInput.value = savedContact.name || '';
+        contactNumberInput.value = savedContact.number;
+      }
+    } catch (_) { /* Page may be running in a mode without local storage. */ }
+    findDemoCallingService();
+
+  </script>
+</body>
+</html>

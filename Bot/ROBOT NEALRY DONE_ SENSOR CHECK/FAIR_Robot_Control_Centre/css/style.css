@@ -1,0 +1,451 @@
+/* F.A.I.R. Robot Control Centre - all the styling for the page.
+   Sections go in the same order as the page: basics, layout, header,
+   camera, camera controls, right-hand panels, pop-ups, status bar,
+   then smaller screens at the bottom. */
+
+
+/* ---------- Colours + basics ---------- */
+:root {
+  --navy: #1e2164;
+  --yellow: #f1c971;
+  --lavender: #c3c4df;
+  --purple: #6265a4;
+  --electric-blue: #3036c1;
+  --border-purple: #8184d4;
+  --red: #ed7777;
+  --green: #59c98a;
+  --grey: #cecece;
+  --popup-bg: #292c73;
+  --panel-bg: rgba(98, 101, 164, .44);
+  --gap: 12px;               /* gap between all the panels */
+  --camera-ratio: 4 / 3;     /* shape of the Pi camera picture (640x480) */
+}
+
+* { box-sizing: border-box; }
+
+/* make sure "hidden" always hides things, even if they have display:flex */
+[hidden] { display: none !important; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  overflow: hidden;          /* whole dashboard fits on one screen */
+  background: var(--navy);
+  color: var(--yellow);
+  font-family: "Oxanium", "Trebuchet MS", sans-serif;
+}
+
+button, .call-button {
+  padding: 7px 10px;
+  border: 1px solid var(--border-purple);
+  border-radius: 8px;
+  background: var(--yellow);
+  color: var(--electric-blue);
+  font: 700 11px "Oxanium", sans-serif;
+  text-decoration: none;
+  cursor: pointer;
+}
+button:hover, .call-button:hover { filter: brightness(1.06); }
+button:disabled { opacity: .5; cursor: not-allowed; }
+
+input, select {
+  min-height: 31px;
+  padding: 5px 8px;
+  border: 1px solid var(--border-purple);
+  border-radius: 8px;
+  background: var(--lavender);
+  color: var(--navy);
+  font: 500 12px "Oxanium", sans-serif;
+}
+
+label { font-size: 11px; font-weight: 700; letter-spacing: .04em; }
+.hint { margin: 5px 0 0; font-size: 11px; line-height: 1.3; color: var(--lavender); }
+.control-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+
+
+/* ---------- Page layout ---------- */
+/* rows: header, main area, status bar */
+.dashboard {
+  width: min(100% - 24px, 1640px);
+  height: 100vh;
+  height: 100dvh;
+  margin: 0 auto;
+  padding: 10px 0 8px;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 9px;
+}
+
+/* camera side gets most of the width, right column never under 340px */
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 2.6fr) minmax(340px, 1fr);
+  gap: var(--gap);
+  min-height: 0;
+}
+
+.video-column {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 7px;
+  min-height: 0;
+}
+
+/* right column: sensors a bit taller, voice and next-of-kin the same height.
+   min-content stops a panel getting squashed smaller than what's inside it */
+.control-column {
+  display: grid;
+  grid-template-rows: minmax(min-content, 1.25fr) minmax(min-content, 1fr) minmax(min-content, 1fr);
+  gap: var(--gap);
+  min-height: 0;
+}
+
+
+/* ---------- Header ---------- */
+.dashboard-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 18px;
+}
+
+.brand {
+  min-height: 64px;
+  padding: 6px 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: var(--yellow);
+  border: 2px solid var(--border-purple);
+  border-radius: 12px;
+  color: var(--electric-blue);
+}
+
+.brand h1 {
+  margin: 0;
+  font: 700 clamp(19px, 2vw, 29px) / 1.1 "Orbitron", sans-serif;
+  letter-spacing: .065em;
+  white-space: nowrap;
+}
+
+.tower { width: 39px; height: 48px; object-fit: contain; }
+
+.section-tag {
+  margin: 0 10px 0 0;
+  font-size: clamp(12px, 1.05vw, 16px);
+  font-weight: 700;
+  letter-spacing: .08em;
+  white-space: nowrap;
+}
+
+.section-title {
+  margin: 0;
+  text-align: center;
+  font: 700 clamp(15px, 1.55vw, 22px) / 1.45 "Orbitron", sans-serif;
+  letter-spacing: .085em;
+}
+
+
+/* ---------- Camera ---------- */
+/* camera on the left, controls on the right.
+   container-type lets the camera work out its size from this area (cqw/cqh) */
+.camera-area {
+  display: flex;
+  gap: var(--gap);
+  min-height: 0;
+  container-type: size;
+}
+
+/* camera width = whichever is smaller: 4:3 at full height, or the full
+   width minus 232px (220px controls + 12px gap) */
+.camera-stage {
+  flex: 0 0 auto;
+  width: min(100cqw - 232px, 100cqh * (var(--camera-ratio)));
+  display: flex;
+  align-items: flex-start;
+}
+
+/* position: relative so the overlays can sit in its corners */
+.camera-panel {
+  position: relative;
+  aspect-ratio: var(--camera-ratio);
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: var(--lavender);
+  border: 2px solid var(--border-purple);
+  border-radius: 15px;
+  color: var(--electric-blue);
+  text-align: center;
+}
+
+.camera-placeholder { width: 100%; }
+.camera-placeholder h3 { margin: 0; font-size: clamp(19px, 2vw, 28px); font-weight: 500; }
+.camera-placeholder p  { margin: 0; font-size: clamp(14px, 1.25vw, 18px); }
+.camera-icon { width: clamp(80px, 14%, 140px); margin-top: 12px; }
+
+/* webcam video, MJPEG image and embedded page all fill the box */
+.camera-feed {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border: 0;
+  background: #10143c;
+}
+
+.camera-mode {
+  position: absolute;
+  top: 10px; left: 10px;
+  z-index: 2;
+  padding: 6px 9px;
+  border-radius: 9px;
+  background: rgba(30, 33, 100, .85);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .04em;
+}
+
+/* sensor readings box in the top right of the video */
+.video-telemetry {
+  position: absolute;
+  top: 10px; right: 10px;
+  z-index: 3;
+  width: min(39%, 243px);
+  padding: 9px 10px;
+  border-radius: 12px;
+  background: rgba(17, 24, 57, .88);
+  color: #fff;
+  text-align: left;
+  pointer-events: none;
+}
+
+.overlay-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 4px;
+  color: var(--yellow);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .035em;
+}
+.overlay-mode { font-size: 10px; font-weight: 500; color: #d7d9ee; }
+
+.sensor-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px 0;
+  border-top: 1px solid rgba(255, 255, 255, .13);
+  font-size: 12px;
+}
+.sensor-line strong { white-space: nowrap; }
+
+/* status colours, sensors.js picks the class */
+.status-pill { padding: 0 6px; border-radius: 6px; font-size: 11px; }
+.status-pill.normal  { background: var(--green); color: #0f3d24; }
+.status-pill.caution { background: #f0a73a; color: #3d2400; }
+.status-pill.warning { background: var(--red); color: #fff; }
+.status-pill.other   { background: var(--grey); color: #333; }
+
+.person-warning {
+  position: absolute;
+  left: 12px; right: 12px; bottom: 10px;
+  z-index: 4;
+  padding: 8px;
+  border: 2px solid #ffd9a5;
+  border-radius: 12px;
+  background: rgba(152, 36, 43, .96);
+  color: #fff;
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: .045em;
+  pointer-events: none;
+}
+.warning-detail { display: block; margin-top: 4px; font-size: 11px; font-weight: 500; letter-spacing: 0; }
+
+
+/* ---------- Camera controls (tall panel next to the camera) ---------- */
+.camera-controls {
+  flex: 1 1 220px;           /* fills whatever width the camera doesn't use */
+  min-width: 220px;
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  border: 1px solid var(--border-purple);
+  border-radius: 11px;
+  background: rgba(98, 101, 164, .35);
+}
+.camera-controls .control-row { flex-direction: column; align-items: stretch; gap: 5px; }
+.camera-controls input, .camera-controls select, .camera-controls button { width: 100%; }
+.camera-controls label { margin-top: 4px; }
+#openPiTab { color: var(--yellow); font-size: 11px; }
+
+
+/* ---------- Right-hand panels (sensors, voice, next-of-kin) ---------- */
+.panel {
+  position: relative;        /* so the pop-ups can sit above them */
+  padding: 16px 20px;
+  border: 2px solid var(--border-purple);
+  border-radius: 14px;
+  background: var(--panel-bg);
+}
+
+/* all three titles are the same size */
+.panel h2 {
+  margin: 0;
+  font: 700 clamp(13px, 1.25vw, 18px) "Orbitron", sans-serif;
+  letter-spacing: .03em;
+  color: var(--yellow);
+}
+
+/* sensors */
+.sensor-panel {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+}
+.panel-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 9px; }
+.panel-status { font-size: 12px; color: #e6e6f7; }
+.sensor-panel p { margin: 0; font-size: 13px; line-height: 1.5; color: #ececf6; }
+
+/* the ESP32 drop-down opens inside the panel */
+.sensor-settings { padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, .25); }
+.sensor-settings summary { cursor: pointer; font-size: 12px; font-weight: 700; }
+.sensor-settings .control-row { margin-top: 10px; }
+#sensorUrl { flex: 1 1 180px; }
+
+/* voice */
+.voice-panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--purple);
+}
+.voice-info { flex: 1; min-width: 0; }
+.small-status { margin-top: 8px; font-size: 13px; color: #f7e8c6; }
+.small-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.small-buttons button { padding: 6px 12px; font-size: 11px; }
+
+.talk-button {
+  flex: 0 0 auto;
+  width: 150px;
+  min-height: 128px;
+  padding: 6px 7px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border: 2px solid var(--border-purple);
+  border-radius: 12px;
+  font: 500 18px / 1.1 "Oxanium", sans-serif;
+  touch-action: none;        /* stops touch screens scrolling while you hold it */
+  user-select: none;
+}
+.talk-button:active { transform: scale(.98); }
+.talk-button.is-connecting { border-color: #fff; }
+.talk-button.is-talking { background: #cbebcf; color: #21603a; border-color: #59a873; }
+.mic-icon { width: 48px; max-height: 50px; object-fit: contain; }
+
+/* next-of-kin */
+.nok-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  font-size: 13px;
+  color: var(--lavender);
+}
+.nok-info { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+#nokSummary { font-size: 14px; color: #f2f2fb; }
+.nok-status { color: #f7e8c6; }
+.nok-status:empty { display: none; }
+.nok-panel .call-button { padding: 12px 26px; font-size: 15px; background: var(--green); color: #0f3d24; }
+.nok-panel .call-button.is-calling { opacity: .6; pointer-events: none; }   /* while Twilio is ringing */#4a0f0f; }
+.auto-call-settings { margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .2); }
+
+
+/* ---------- Pop-ups (speaker settings, edit contact) ---------- */
+/* they open above their panel so they don't cover its buttons */
+.popup { width: 100%; font-size: 12px; }
+.popup summary { cursor: pointer; color: #f7e8c6; }
+
+.popup[open] {
+  position: absolute;
+  left: 0; right: 0;
+  bottom: calc(100% + 6px);
+  z-index: 30;
+  padding: 12px;
+  background: var(--popup-bg);
+  border: 1px solid var(--border-purple);
+  border-radius: 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, .4);
+}
+.popup label { display: block; margin: 7px 0 3px; }
+.popup input { width: 100%; }
+
+
+/* ---------- Status bar ---------- */
+.status-bar { display: flex; align-items: center; gap: 15px; min-height: 24px; margin: 0 5px; }
+.status { display: flex; align-items: center; gap: 8px; font-size: clamp(11px, 1.1vw, 15px); white-space: nowrap; }
+.status-dot { width: 12px; height: 12px; flex: 0 0 12px; border-radius: 50%; background: var(--red); }
+
+
+/* ---------- Smaller screens ---------- */
+
+/* normal laptops (e.g. 1366 wide) - same layout, a bit tighter */
+@media (min-width: 901px) and (max-width: 1500px) {
+  .sensor-panel { padding: 14px 16px; gap: 10px; }
+  .sensor-panel p { font-size: 12.5px; line-height: 1.4; }
+  .voice-panel, .nok-panel { padding: 12px 16px; }
+  .panel h2 { font-size: 15px; }
+  .talk-button { width: 120px; min-height: 108px; font-size: 16px; }
+  .mic-icon { width: 38px; max-height: 40px; }
+  .nok-panel .call-button { padding: 10px 20px; font-size: 14px; }
+}
+
+/* short screens (e.g. 1280 x 720) - smaller header */
+@media (min-width: 901px) and (max-height: 740px) {
+  .dashboard { padding: 7px 0; gap: 6px; }
+  .brand { min-height: 52px; padding: 4px 12px; }
+  .brand h1 { font-size: 19px; }
+  .tower { width: 32px; height: 38px; }
+}
+
+/* phones / narrow windows - stack everything and let the page scroll */
+@media (max-width: 900px) {
+  body { overflow-y: auto; }
+  .dashboard { height: auto; display: flex; flex-direction: column; }
+  .dashboard-header { display: block; }
+  .brand h1 { white-space: normal; font-size: 18px; }
+  .section-tag { margin: 10px 0 0; text-align: center; }
+  .workspace, .video-column, .control-column { display: flex; flex-direction: column; gap: var(--gap); }
+  .camera-area { flex-direction: column; container-type: normal; }
+  .camera-stage { width: 100%; }
+  .camera-controls { flex: none; }
+  .camera-panel { min-height: 220px; }
+  .camera-placeholder { transform: translateY(55px); }   /* stops it hiding behind the readings box */
+  .camera-placeholder h3 { font-size: 18px; }
+  .camera-icon { width: 70px; margin-top: 6px; }
+  .video-telemetry { width: min(52%, 210px); padding: 6px 8px; }
+  .overlay-heading { font-size: 10px; }
+  .overlay-mode { font-size: 8px; }
+  .sensor-line { font-size: 11px; }
+}

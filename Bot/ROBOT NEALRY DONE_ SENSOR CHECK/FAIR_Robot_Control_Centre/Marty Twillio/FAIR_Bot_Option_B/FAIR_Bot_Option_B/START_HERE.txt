@@ -1,0 +1,50 @@
+F.A.I.R. BOT — OPTION B (REAL OUTBOUND DEMO CALL)
+================================================
+Windows + VS Code setup
+
+WHAT YOU NEED
+- Internet access on the laptop running the website and Python server
+- A Twilio account that permits outbound Voice API calls to UK mobiles
+- One VERIFIED, CONSENTING teammate number (+447...)
+- A suitable Twilio outgoing voice number / trial number, if provisioned
+- Python installed on Windows (py command), or use python if py unavailable
+
+FIRST: test the number in Twilio Console > Communications > Voice > Overview
+> Try out Voice. New Twilio trials have limitations that may reject custom API
+parameters. A console test working does NOT guarantee the custom API call
+will work on every trial; check the Twilio Voice logs for errors. An upgraded
+account may be required for the custom alert message.
+
+SETUP
+1. Place index.html, call_server.py, requirements.txt, .env.example and the
+   group project's images/ directory in ONE folder. (The images are not in
+   this package, because they were not uploaded.)
+2. Make a COPY of .env.example and name that copy .env
+3. Edit the private .env with your Account SID, Auth Token, from number,
+   consented teammate's verified number, and 16+ character team call code.
+   Never upload .env to GitHub or screenshots; .gitignore excludes it.
+4. In VS Code, open TERMINAL > NEW TERMINAL in this folder and type:
+       py -m pip install -r requirements.txt
+       py call_server.py
+   Or replace 'py' with 'python' if that's what works on your PC.
+5. Open http://127.0.0.1:5000 in your normal web browser.
+   Do not open index.html with file:// or use Live Server for the real call.
+6. Scroll to EMERGENCY CONTACT. The button PLACE LIVE DEMO CALL should show
+   only when the server finds valid-looking settings.
+7. Enter your private access code in the field, press PLACE LIVE DEMO CALL,
+   confirm, and see whether your teammate's phone receives the call.
+8. If not, read the VS Code terminal and Twilio Console Voice logs. The app
+   reports that Twilio accepted a request, not that a person answered.
+
+IMPORTANT
+- This is only a prototype demonstration, not a dispatch service.
+- Do not test against 999 or 112.
+- Avoid sending real alerts to anyone without their agreement.
+- Current code rings a fixed server-side number, not the editable number
+  typed in the HTML dialler field. This prevents misdirected test calls.
+- Server listens on 127.0.0.1, so it runs on your own laptop only. To
+  operate from other devices or the Pi later, implement proper authentication
+  and HTTPS before exposing it on a shared network.
+- Do not upload .env or a completed example containing credentials to GitHub.
+- New Twilio trial restrictions may prevent the custom TwiML call: compare
+  your Twilio Console's example API request before attempting a paid upgrade.
